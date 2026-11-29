@@ -22,7 +22,7 @@ New-Item -ItemType Directory -Path $temp -Force | Out-Null
 $env:TEMP = $temp
 $env:TMP = $temp
 Remove-Item Env:PYTHONHOME,Env:PYTHONPATH -ErrorAction SilentlyContinue
-$font = Join-Path $env:WINDIR 'Fontsrial.ttf'
+$font = Join-Path $env:WINDIR 'Fonts\arial.ttf'
 if (Test-Path -LiteralPath $font) { Copy-Item -LiteralPath $font -Destination (Join-Path $main 'Arial.ttf') }
 Start-Process -FilePath $app[0].FullName -WorkingDirectory $main
 
