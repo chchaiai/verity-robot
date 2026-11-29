@@ -8,7 +8,7 @@ $checks = @{}
 foreach ($line in Get-Content -LiteralPath (Join-Path $folder 'SHA256SUMS.txt')) {
     if ($line -match '^([a-fA-F0-9]{64})  ([a-zA-Z0-9.-]+)$') { $checks[$Matches[2]] = $Matches[1] }
 }
-$parts = @("$archive.part01", "$archive.part02")
+$parts = @(1..12 | ForEach-Object { "$archive.part{0:D2}" -f $_ })
 foreach ($name in $parts) {
     if ((Get-FileHash -LiteralPath (Join-Path $folder $name) -Algorithm SHA256).Hash -ne $checks[$name]) {
         throw "SHA-256 check failed for $name"
@@ -27,4 +27,5 @@ if ((Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash -ne $checks[$arc
 }
 Move-Item -LiteralPath $partial -Destination $output
 Write-Output $output
+
 
