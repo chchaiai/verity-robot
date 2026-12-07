@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-06",
+  "base_sha256": "4D23361892867B90DF77817BD2F9BD2FFCB39C475FEED3CD4C3071ABEC6D8040",
+  "release_sha256": "90118AF7D80E78A94F47186B0783913D8585C0F6AA54E427BC0C907C43BA4A8B",
+  "tested_modules": [
+    "full_game",
+    "vacuum_control",
+    "chess_transfer"
+  ],
+  "regression": [
+    "partial_capture_new_center",
+    "repeated_center_blocked",
+    "G6_rotation",
+    "G6_same_cell_shift",
+    "G6_lighting",
+    "identity_swap_detected",
+    "one_frame_misclassification",
+    "occlusion_and_clear",
+    "drop_requires_unique_identity",
+    "capture_preserves_mover_identity",
+    "rotated_lit_shifted_rims_to_rotated_robot_axes",
+    "no_commit_on_expected_end"
+  ],
+  "isolated_launcher_upgrade_and_repeat": true,
+  "physical_motion_commands": 0,
+  "verification": "Installed Python 3.9 archive modules, simulated camera and arm, synthetic disc geometry. Physical transfer and field video not tested."
+}

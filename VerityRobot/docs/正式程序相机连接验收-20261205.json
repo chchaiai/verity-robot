@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-05",
+  "installed_executable": "C:\\Users\\23328\\AppData\\Local\\VerityRobot\\main\\Verity Robot.exe",
+  "app_sha256": "764DF9291AC55578BB00FEBAA13E0D26016630CB93215D1C626C2FED6E5F4A09",
+  "calibration_sha256": "26B9341823EEFD640CFEBDE66667ED16E3BD47B86AEDA46B3DAEA4962F157192",
+  "history_count": 3,
+  "copied_and_verified": {
+    "matched_files": 4715,
+    "matched_bytes": 4469263067
+  },
+  "original_runtime": "检测到两个摄像头，但 DirectShow 和 Media Foundation 无法打开视频流",
+  "moved_with_existing_acl": "换到本机应用目录，保留原访问控制，仍无法打开视频流",
+  "fresh_destination_acl": "完整安装文件逐一校验，使用目标目录默认访问控制，两台摄像头都读到 640 × 480 的帧",
+  "readback": [
+    "Integrated Camera Route(index=0, backend=700) (480, 640, 3) (480, 640, 3) 0.84",
+    "LRCP G480P Route(index=1, backend=700) (480, 640, 3) (480, 640, 3) 0.78"
+  ],
+  "official_launcher": "开始下棋.cmd → 机械臂控制 → 下棋&抓取",
+  "visible_window": "LRCP G480P 实时棋盘画面，准备开局"
+}

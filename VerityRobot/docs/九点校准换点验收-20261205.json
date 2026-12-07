@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-05",
+  "release": "v2026.11.29",
+  "upstream_commit": "a9bee9890497915ee368aeffc4bd6a3459f62eee",
+  "original_exe_sha256": "80301FFB481227F40ECABD12D7E3176DFFE9D9CB30567AF7BCD5B0089852290D",
+  "installed_exe_sha256": "D62B2B8C273CE3B660B0D8FDEB4F96B19E01C21D460020BFB405D90A0F2FA40B",
+  "changed_exe_modules": [
+    "robot.vacuum_control"
+  ],
+  "original_failure": [
+    "[2026-12-05  22:54:16.576] window_robot.py -> execute_calibration_sequence line:592 [INFO] : 校准路径第 2 点上方横移，目标 (120.0, 50.0, 35.0)",
+    "[2026-12-05  22:54:16.576] runtime_flow.py -> run line:111 [WARNING] : 正在前往第 2/9 点：吸嘴在低位。先原地抬高，再横移，最后原地下降。"
+  ],
+  "new_calibration": [
+    {
+      "piece_top_mm": null,
+      "travel_z_mm": 46.0,
+      "points_saved": 9,
+      "low_move_blocked": true
+    },
+    {
+      "piece_top_mm": 38.5,
+      "travel_z_mm": 53.5,
+      "points_saved": 9,
+      "low_move_blocked": true
+    },
+    {
+      "piece_top_mm": 19.0,
+      "travel_z_mm": 35.0,
+      "points_saved": 9,
+      "low_move_blocked": true
+    }
+  ],
+  "recording_transports": {
+    "transports": {
+      "serial": {
+        "grip": [
+          [
+            3,
+            2500
+          ],
+          [
+            4,
+            2500
+          ]
+        ],
+        "release": [
+          [
+            3,
+            2500
+          ],
+          [
+            4,
+            1500
+          ]
+        ],
+        "capture_cycles": 2,
+        "pickup_dwell_seconds": 1.5,
+        "duplicate_rejected": true,
+        "stop_released": true,
+        "unreachable_writes": 0
+      },
+      "hid": {
+        "grip": [
+          [
+            3,
+            2500
+          ],
+          [
+            4,
+            2500
+          ]
+        ],
+        "release": [
+          [
+            3,
+            2500
+          ],
+          [
+            4,
+            1500
+          ]
+        ],
+        "capture_cycles": 2,
+        "pickup_dwell_seconds": 1.5,
+        "duplicate_rejected": true,
+        "stop_released": true,
+        "unreachable_writes": 0
+      }
+    },
+    "two_trays": true
+  },
+  "existing_configuration_files_verified": 2,
+  "application_started": true,
+  "physical_commands": 0
+}

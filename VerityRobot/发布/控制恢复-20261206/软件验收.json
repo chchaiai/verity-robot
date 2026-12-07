@@ -1,0 +1,117 @@
+{
+  "source": "C:\\Users\\23328\\AppData\\Local\\VerityRobot\\main\\Verity Robot.exe",
+  "base_sha256": "cfa405047b9221e7d5c5bdf6bcaf19e63cde0beb248777d7380df3362593c4f6",
+  "candidate_sha256": "4d23361892867b90df77817bd2f9bd2ffcb39c475feed3cd4c3071abec6d8040",
+  "physical_motion_commands": 0,
+  "checks": {
+    "calchecked": {
+      "calibration": [
+        {
+          "piece_top_mm": null,
+          "travel_z_mm": 46.0,
+          "points_saved": 9,
+          "low_move_blocked": true
+        },
+        {
+          "piece_top_mm": 38.5,
+          "travel_z_mm": 53.5,
+          "points_saved": 9,
+          "low_move_blocked": true
+        },
+        {
+          "piece_top_mm": 19.0,
+          "travel_z_mm": 35.0,
+          "points_saved": 9,
+          "low_move_blocked": true
+        }
+      ],
+      "physical_commands": 0
+    },
+    "parkfinal": {
+      "visible_button": true,
+      "local_parking": true,
+      "unknown_start_no_motion": true,
+      "active_chess_service_kept": true,
+      "all_moves_joint_only": true,
+      "preflight_used_installed_calibration": true,
+      "ready_after_parking": true,
+      "park_mm": [
+        70.0,
+        120.0,
+        55.0
+      ],
+      "service_waypoints": 13,
+      "physical_commands": 0
+    },
+    "windows3": {
+      "three_window_lifetimes": true,
+      "unknown_position_response_reaches_game_window": true,
+      "checked_before_game": true,
+      "known_point_allowed": true,
+      "physical_commands": 0
+    },
+    "coverfinal": {
+      "h7_pickup": [
+        276.3159343437258,
+        49.07806183743117,
+        14.0
+      ],
+      "e7_landing": [
+        210.0,
+        48.611111111111114,
+        21.33333333333333
+      ],
+      "final_park": [
+        70.0,
+        120.0,
+        55.0
+      ],
+      "placed_during_simulated_board_occlusion": true,
+      "board_verified_after_return": true,
+      "end_during_final_verification_reuses_park": true,
+      "camera_failure_blocks_placement": true,
+      "camera_failure_before_motion_preserves_reference": true,
+      "actual_calibration": true,
+      "physical_commands": 0
+    },
+    "recoverrelease": {
+      "next_legal_move_accepted": true,
+      "finished_checks_landing_without_move": true,
+      "partial_capture_moves_once": true,
+      "before_retries_one_capture": true,
+      "extra_human_move_rejected": true,
+      "changed_stationary_piece_rejected": true,
+      "physical_commands": 0
+    },
+    "game": {
+      "plies": 4,
+      "positions": 5
+    },
+    "grid": {
+      "validated": 90
+    },
+    "motionrelease": {
+      "idle_after_tasks": "IDLE",
+      "stop_during_task": true,
+      "stop_after_task_and_repeat": true,
+      "unknown_park_no_write": true,
+      "reconnect_needs_reference": true,
+      "stop_resets_pump": true,
+      "cross_process_exclusion_and_release": true
+    },
+    "checkpoint": {
+      "confirmed": true,
+      "history_length": 2
+    },
+    "pending_restart": {
+      "sha256": "7a2ddeef634f2933c7de12a668ec3d85ebf3dc1e4d97c3dae81d602891f923c0",
+      "history": 2,
+      "grid": 90
+    },
+    "confirmed_restart": {
+      "sha256": "063686ed4922c5cc32515515e91b01d56c7d1e2eda8642eaf6c4f74e6cc26f50",
+      "history": 2,
+      "grid": 90
+    }
+  }
+}

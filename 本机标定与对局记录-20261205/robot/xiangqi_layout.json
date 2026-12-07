@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "layout": {
+    "shell_width": 200.0,
+    "shell_length": 200.0,
+    "grid_width": 175.0,
+    "grid_length": 175.0,
+    "near_edge_x": 110.0,
+    "center_y": 0.0,
+    "yaw_deg": 0.0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "original_incident": "Historical position snapshot contains sent only. Historical failure cause not conclusively recorded.",
+  "test": {
+    "consecutive_hovers": 20,
+    "park_commands": 0,
+    "clearance_routes": 1,
+    "operator_checks_in_series": 1,
+    "task_release_checks": 20,
+    "queue_release_checks": 20,
+    "stop_blocks": true,
+    "active_stop_and_overlap": true,
+    "usb_failure_blocks": true,
+    "vacuum_change_invalidates": true,
+    "physical_motion_commands": 0
+  },
+  "linked_frontend_backend_tasks": 20,
+  "sha256": "30EF03DF5797800FB6C185D144EA2F48ED03D34C0B205E3BD286E60D1B1B2818"
+}

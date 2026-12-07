@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-05",
+  "release": "v2026.11.29",
+  "installed_exe_sha256": "764DF9291AC55578BB00FEBAA13E0D26016630CB93215D1C626C2FED6E5F4A09",
+  "active_calibration_sha256": "26B9341823EEFD640CFEBDE66667ED16E3BD47B86AEDA46B3DAEA4962F157192",
+  "installed_history": {
+    "entries": 3,
+    "current": "2026-12-05 23:02:54.204",
+    "dates": [
+      "2026-12-05 23:02:54.204",
+      "2026-12-05 16:16:40.792",
+      "2026-12-05 16:16:40.790"
+    ],
+    "production_active_file_unchanged": true
+  },
+  "history_ui": {
+    "windows": [
+      {
+        "scaling": 1.3333333333333333,
+        "width": 431,
+        "height": 740
+      },
+      {
+        "scaling": 2,
+        "width": 527,
+        "height": 740
+      }
+    ],
+    "initial_records": 3,
+    "new_records": 4,
+    "active_after_reload": "2026-12-05 16:16:40.792",
+    "sets_all_nine_targets": true,
+    "pulse_limit_rejected": true,
+    "busy_rejected": true,
+    "physical_commands": 0
+  },
+  "nine_point_regression": {
+    "calibration": [
+      {
+        "piece_top_mm": null,
+        "travel_z_mm": 46.0,
+        "points_saved": 9,
+        "low_move_blocked": true
+      },
+      {
+        "piece_top_mm": 38.5,
+        "travel_z_mm": 53.5,
+        "points_saved": 9,
+        "low_move_blocked": true
+      },
+      {
+        "piece_top_mm": 19.0,
+        "travel_z_mm": 35.0,
+        "points_saved": 9,
+        "low_move_blocked": true
+      }
+    ],
+    "physical_commands": 0
+  },
+  "original_camera_failure_from_log": [
+    "LRCP G480P",
+    "Integrated Camera"
+  ],
+  "baseline_camera_reads_after_device_recovery": [
+    [
+      "LRCP G480P",
+      true,
+      "LRCP G480P · DirectShow · 640×480，棋盘入镜后点击开始检测",
+      ""
+    ],
+    [
+      "Integrated Camera",
+      true,
+      [
+        480,
+        640,
+        3
+      ],
+      0.97
+    ],
+    [
+      "LRCP G480P",
+      true,
+      [
+        480,
+        640,
+        3
+      ],
+      1.2
+    ],
+    [
+      "LRCP G480P",
+      true,
+      "LRCP G480P · DirectShow · 640×480，棋盘入镜后点击开始检测",
+      ""
+    ],
+    [
+      "Integrated Camera",
+      true,
+      [
+        480,
+        640,
+        3
+      ],
+      1.05
+    ],
+    [
+      "LRCP G480P",
+      true,
+      [
+        480,
+        640,
+        3
+      ],
+      1.11
+    ]
+  ],
+  "camera_preview_and_reconnect": {
+    "injected_failed_opens": 2,
+    "physical_frames_after_retry": true,
+    "same_device_retry_button": true,
+    "sessions": 2,
+    "camera_switches": [
+      {
+        "camera": "Integrated Camera",
+        "width": 640,
+        "height": 480
+      },
+      {
+        "camera": "LRCP G480P",
+        "width": 640,
+        "height": 480
+      },
+      {
+        "camera": "Integrated Camera",
+        "width": 640,
+        "height": 480
+      },
+      {
+        "camera": "LRCP G480P",
+        "width": 640,
+        "height": 480
+      }
+    ],
+    "release_on_close": true,
+    "robot_commands": 0
+  },
+  "application_started": true
+}

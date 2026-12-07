@@ -1,0 +1,86 @@
+{
+  "main/utils/__init__.pyc": {
+    "bytes": 1048,
+    "sha256": "4a4be9a4184caba99dbec8c0ad5e1f995bbe20487adc920929d06e323365eb10"
+  },
+  "main/utils/activations.pyc": {
+    "bytes": 4571,
+    "sha256": "149a58026f74f7f7a7537815bf9679421ec8cc682e0d3ae0f8268951aed35ff7"
+  },
+  "main/utils/augmentations.pyc": {
+    "bytes": 9118,
+    "sha256": "447b2b7eb4d85394fe8183801a72e1c1682ff12887d0b12945bebd1cda7035f1"
+  },
+  "main/utils/autoanchor.pyc": {
+    "bytes": 6552,
+    "sha256": "04a2dd37cc4cb195b4849d3b10c54bc2ca7e32c4c7f55e252307036c3724a73f"
+  },
+  "main/utils/autobatch.pyc": {
+    "bytes": 2147,
+    "sha256": "600c1b61e445cef64afc38626f59b88b5fdb04c565a75363446312040a7660e8"
+  },
+  "main/utils/callbacks.pyc": {
+    "bytes": 2442,
+    "sha256": "55952b9e3401fd41cb3156e724b4888801e67df2e12da4b94f1a13fea1b72774"
+  },
+  "main/utils/datasets.pyc": {
+    "bytes": 36268,
+    "sha256": "aaebafe032a4c2d338125eb73dda20e480de54f0882670b6146c95dd3edff116"
+  },
+  "main/utils/downloads.pyc": {
+    "bytes": 4139,
+    "sha256": "5bbfbf072fe71512cf75fe700aaf43141cce516c2b33ef1c92feb5643632c91f"
+  },
+  "main/utils/general.pyc": {
+    "bytes": 33422,
+    "sha256": "4d646f38205ed73fb485383155690ed38d605f6eabd5570235d2b7033ba9c748"
+  },
+  "main/utils/loss.pyc": {
+    "bytes": 6406,
+    "sha256": "c46e4cff50a713931aafe1d061cf3a4404600b6e9d2c113ae56693edba42d212"
+  },
+  "main/utils/metrics.pyc": {
+    "bytes": 11371,
+    "sha256": "bdc6aaac6973482a405236a5975988fd6e5729bb6162239af5517e22a285e082"
+  },
+  "main/utils/plots.pyc": {
+    "bytes": 18532,
+    "sha256": "2eb72cd94c7ed25d7a3b1db78d0a3f4ffb9f2b4f59f2f900c92300158756ae7f"
+  },
+  "main/utils/torch_utils.pyc": {
+    "bytes": 11683,
+    "sha256": "180e716585a023b3fd19a9408045ddc297ed52c1b525fed178dbd0d47bbf1cc7"
+  },
+  "source/upstream-pikafish/.clang-format": {
+    "bytes": 1291,
+    "sha256": "d887321a48118463f4231cbe37268dcbc8c4b75f2f419f53ef1365acf3011739"
+  },
+  "source/upstream-pikafish/.gitattributes": {
+    "bytes": 63,
+    "sha256": "450658d7b29478a13d4eb188c340ce1046f7c32acce249d71397a784064e6d83"
+  },
+  "source/upstream-pikafish/.github/workflows/libcxx17.imp": {
+    "bytes": 1221,
+    "sha256": "833cd183535167f184de598a53b7adb5c6ddf1a35dedb3ab377aeceff9d7d25c"
+  },
+  "source/upstream-pikafish/.gitignore": {
+    "bytes": 313,
+    "sha256": "f5d8555d9a92c88f4e8ec3c1c58da5cfe6bf94bf724941e49f5b57554daf3574"
+  },
+  "source/upstream-pikafish/scripts/.gitattributes": {
+    "bytes": 17,
+    "sha256": "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e"
+  },
+  "source/upstream-pikafish/src/external/decompress/huf_decompress_amd64.S": {
+    "bytes": 19676,
+    "sha256": "9c430fa95e7ff8bda568efd2bdadb16d17cc02e476bc8daa7cc0d87c28504279"
+  },
+  "source/upstream-pikafish/src/universal/rewrite_asm_sections.awk": {
+    "bytes": 2731,
+    "sha256": "0811fae900d717365f261755e87c5d926506ee20de8f95dde3d7df873176dee3"
+  },
+  "source/upstream-pikafish/tests/.gitattributes": {
+    "bytes": 17,
+    "sha256": "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e"
+  }
+}
