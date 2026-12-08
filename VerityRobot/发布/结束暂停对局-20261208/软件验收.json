@@ -1,0 +1,8 @@
+{
+  "paused_end_button": true,
+  "archived_old_game": true,
+  "fresh_game_entry": true,
+  "instruction_stop_preserved": true,
+  "view_simulated": true,
+  "hardware_io": false
+}

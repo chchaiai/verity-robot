@@ -1,0 +1,18 @@
+{
+  "sha256": "3AD3E5B2DBFF46F8351E4E22C318263C9FC04C0413C9FF72F10DDC7AE4C8137C",
+  "base_sha256": "D156F9BB296553A95A7289428AC442A605034854C9BAC265339E7889107FC7A2",
+  "changed_modules": [
+    "robot.full_game",
+    "robot.live_chess"
+  ],
+  "real_tk_layout": true,
+  "incompatible_mapping_blocked": true,
+  "paused_end_button_archives_journal": true,
+  "fresh_start_and_role_selection": true,
+  "completed_game_archived": true,
+  "instruction_stop_preserved": true,
+  "storage_settings_preserved": true,
+  "launcher_copy_update_and_backup": true,
+  "launcher_update_idempotent": true,
+  "hardware_io": false
+}

@@ -1,0 +1,21 @@
+{
+  "sha256": "070E96C37689E5520F942A64A9A42710E928E44244394257E8FBE325B7168496",
+  "base_sha256": "3AD3E5B2DBFF46F8351E4E22C318263C9FC04C0413C9FF72F10DDC7AE4C8137C",
+  "changed_modules": ["robot.full_game", "robot.live_chess"],
+  "screenshot_replay": {
+    "old_grid_detected": true,
+    "old_bezel_detected": false,
+    "new_bezel_detected": true,
+    "stable_across_three_brightness_levels": true,
+    "blank_and_cropped_frames_rejected": true
+  },
+  "opening_loop_replay": {
+    "matching_saved_pose_unlocks": true,
+    "shifted_board_requires_registration": true,
+    "all_90_points_projected": true
+  },
+  "installed_binary_hash_verified": true,
+  "launcher_window_started": true,
+  "live_chess_camera_verified": false,
+  "physical_arm_motion_tested": false
+}

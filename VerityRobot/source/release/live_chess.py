@@ -13,14 +13,16 @@ from robot.board_mapping import (
     DEFAULT_DIMENSIONS, BoardMappingStore, calibration_key, logical_corners, same_pose, validation_key,
 )
 from robot.full_game import (
-    ConfirmedSession, InstructionSession, board_evidence, grid_matches, piece_center, refine_grid_corners,
+    ConfirmedSession, InstructionSession, board_evidence, grid_matches, inspect_piece_types, locate_board, piece_center,
+    recognition_frame, refine_grid_corners,
 )
 from robot.chess_transfer import Settings
+from robot.game_speech import GameSpeech
 from robot.pickup_height import PickupHeight
 from robot.position_setup import configured as cloud_configured
 from robot.manual_chess import PIECES, square_name
 from robot.vision_chess import legal_plays, opening_positions
-from robot.snapshot_vision import SQUARES, VisionUncertain, board_transform, locate_board, rectify
+from robot.snapshot_vision import SQUARES, VisionUncertain, board_transform, rectify
 
 OPENING = chess.Position(chess.initial,0)
 SHEET = "#fcf5e6"
@@ -48,7 +50,7 @@ PREVIEW_PHASES = ("opening", "starting", "paused", "error", "instruction")
 INSTRUCTION_SQUARES = {coord(p):p for p in SQUARES}
 
 
-def preview_layout(states, reference, plays):
+def preview_layout(states, reference, plays, identified=None):
     """Draw observed squares and infer a move only from a unique legal candidate."""
     expected = lambda piece: 1 if piece.isupper() else 2
     visible = {p:side for p,side in states.items() if side in (1,2)}
@@ -67,11 +69,32 @@ def preview_layout(states, reference, plays):
                 candidates.append(trial)
     if len(candidates) == 1:
         return {point:candidates[0][point] for point in visible}
+    identified = identified or {}
     return {
-        point: reference[point] if point in reference and expected(reference[point]) == side
+        point: identified[point] if point in identified and expected(identified[point]) == side
+        else reference[point] if point in reference and expected(reference[point]) == side
         else "+" if side == 1 else "-"
         for point,side in visible.items()
     }
+
+
+def preview_piece_types(reader, frames, corners, layout):
+    from robot.game_board import LETTERS
+    focus = {y * 9 + x: piece for (x, y), piece in layout.items() if piece in ("+", "-")}
+    if not focus:
+        return {}
+    votes = [inspect_piece_types(reader, frame, corners, focus) for frame in frames]
+    result = {}
+    for i, token in focus.items():
+        glyphs = [LETTERS[row["cells"][i]] for row in votes
+                  if row.get("cells") is not None
+                  and i not in row.get("unknown", ()) and i not in row.get("uncertain", ())
+                  and row["point_confidence"][i] >= .78]
+        if len(glyphs) == len(frames) and len(set(glyphs)) == 1:
+            glyph = glyphs[0]
+            if glyph != "." and glyph.isupper() == (token == "+"):
+                result[i % 9, i // 9] = glyph
+    return result
 
 
 class LiveGame:
@@ -109,7 +132,11 @@ class LiveGame:
         elif kind == "recovering":
             self.hint,cells = data
             self.cells = cells.copy()
-            self.phase,self.retry,self.retry_waiting = "paused","retry",False
+            self.phase,self.retry,self.retry_waiting = "paused",None,False
+            self.nozzle = None
+        elif kind == "relocating":
+            self.phase,self.hint,self.retry,self.retry_waiting = "relocating",data,None,False
+            self.coordinates = {}
             self.nozzle = None
         elif kind == "notice":
             self.hint, action = data
@@ -117,7 +144,7 @@ class LiveGame:
                 return
             self.retry_waiting = False
             self.retry = action
-            if action == "retry" and self.phase in ("black","verify"):
+            if action == "retry" and self.phase in ("black","verify","relocating","red"):
                 self.phase = "paused"
                 self.nozzle = None
         elif kind == "lift":
@@ -190,7 +217,7 @@ class LiveGame:
         titles = {
             "starting":"识别棋局", "setup":"核对当前局面", "red":f"轮到{human}", "think":f"{machine}思考中",
             "black":f"{machine}走棋中", "verify":f"核对{machine}落点", "paused":"机械臂已暂停",
-            "error":"对弈暂停", "end":"对局结束", "stopping":"正在结束对弈",
+            "relocating":"棋盘重新定位", "error":"对弈暂停", "end":"对局结束", "stopping":"正在结束对弈",
         }
         hint = self.hint
         if self.phase == "red" and hint in (
@@ -287,16 +314,19 @@ class BoardPanel:
         self.hint.grid(row=3, column=0, sticky="ew")
         self.detail = ttk.Label(side, justify="left", foreground="#384b4a")
         self.detail.grid(row=4, column=0, sticky="w")
-        self.button = ttk.Button(side,text="开始对局",command=self.action)
-        self.button.grid(row=5,column=0,sticky="w",pady=(4,0))
+        game_actions = ttk.Frame(side)
+        game_actions.grid(row=5,column=0,sticky="ew",pady=(4,0))
+        game_actions.columnconfigure(2,weight=1)
+        self.button = ttk.Button(game_actions,text="开始对局",command=self.action)
+        self.button.grid(row=0,column=0,sticky="w")
         self.button.grid_remove()
         self.instruction_running = False
-        self.stop=ttk.Button(side,text="结束对局",
+        self.stop=ttk.Button(game_actions,text="结束对局",
                              command=lambda:owner.disconnect_robot(end_game=not self.instruction_running))
-        self.stop.grid(row=5,column=0,sticky="e",pady=(4,0));self.stop.grid_remove()
-        self.role=ttk.Combobox(side,values=("我执红","我执黑"),state="readonly",width=9)
+        self.stop.grid(row=0,column=1,sticky="w",padx=(8,0));self.stop.grid_remove()
+        self.role=ttk.Combobox(game_actions,values=("我执红","我执黑"),state="readonly",width=9)
         self.role.current(0)
-        self.role.grid(row=5,column=0,sticky="e",pady=(4,0))
+        self.role.grid(row=0,column=2,sticky="e")
         self.position_turn=ttk.Combobox(side,values=("红方走","黑方走"),state="readonly",width=9)
         self.position_turn.grid(row=6,column=0,sticky="w")
         self.position_turn.grid_remove()
@@ -319,11 +349,6 @@ class BoardPanel:
         self.instruction_button.grid(row=0,column=4,sticky="w")
         self.point_window = None
         self.motion_revision = 0
-        self.point_button = ttk.Button(instruction,text="逐格复测",command=self.open_point_retest)
-        self.point_button.grid(row=0,column=5,padx=(6,0),sticky="w")
-        from robot.point_trims import open_panel
-        ttk.Button(instruction,text="指定点位微调",command=lambda:open_panel(self)).grid(
-            row=1,column=5,padx=(6,0),sticky="w")
         self.instruction_feedback = ttk.Label(instruction)
         self.instruction_feedback.grid(row=1,column=0,columnspan=5,sticky="w")
         for _,value in self.instruction_fields:
@@ -836,12 +861,19 @@ class BoardPanel:
                 retest[2]("请等待棋盘入镜并结束当前操作后再复测。")
             return
         if start_position is None:
-            start_position=(None,self.cloud.get(),self.role.get()=="我执黑",g.opening_edits.copy())
+            try:
+                pending = not single and self.transfer_settings.pending() is not None
+            except (OSError, ValueError) as error:
+                self.game.event("error",f"无法读取原对局记录：{error}")
+                self.refresh()
+                return
+            if not pending:
+                start_position=(None,self.cloud.get(),self.role.get()=="我执黑",g.opening_edits.copy())
         epoch = w.live_epoch
         self.motion_revision += 1
         self.game = g = LiveGame()
         self.last_setup = None
-        g.human_black=bool(len(start_position)>2 and start_position[2])
+        g.human_black=bool(start_position and len(start_position)>2 and start_position[2])
         self.instruction_running = single
         g.phase = "instruction" if self.instruction_running else "starting"
         g.hint = ("{} → {}，正在核对盘面。".format(*map(coord,instruction))
@@ -858,8 +890,19 @@ class BoardPanel:
         task.state("QUEUED")
         w.position_draft = None
         last_lift = [object()]
+        previous_speech = getattr(self, "game_speech", None)
+        if previous_speech is not None:
+            previous_speech.stop()
+        speech = None if single else GameSpeech(cancelled)
+        self.game_speech = speech
 
         def emit(kind, data):
+            if kind == "speech":
+                if speech is not None:
+                    speech.say(data)
+                return
+            if kind == "recovering" and speech is not None:
+                speech.say("正在核对棋盘，请稍候。")
             if kind in ("sides","end","verify","error","ready","scanning","step","coordinates"):
                 audit("game_" + kind, source="VISION" if kind in ("verify","coordinates","scanning") else "SYSTEM",
                       status="FAILED" if kind == "error" else None,
@@ -906,7 +949,12 @@ class BoardPanel:
                     ConfirmedSession(w,cancelled,recheck,emit,start_position).run()
                 return ""
             except Exception as error:
+                if speech is not None:
+                    speech.say("对弈暂停，请查看屏幕提示。")
                 return str(error)
+            finally:
+                if speech is not None:
+                    speech.finish()
 
         def finished(message):
             if w.board_job is None or w.board_job[0] is not cancelled:
@@ -934,6 +982,8 @@ class BoardPanel:
 
     def refresh(self):
         w,g=self.owner,self.game
+        pending_game = w.board_job is None and self.transfer_settings.journal.is_file()
+        choosing = w.board_job is None and not pending_game
         for widget in w.root.grid_slaves():
             if widget is not self.stage:widget.grid_remove()
         choices=tuple(getattr(w,"_camera_choices",{}))
@@ -947,10 +997,12 @@ class BoardPanel:
                                     text="重新连接" if w.camera_label_now else "刷新相机")
         head,hint=g.summary(w.chess_board_ready)
         mapping_issue = self.mapping_issue() if not w.board_job else ""
-        locked = w.board_mapping is not None and not mapping_issue
+        locked = w.board_mapping is not None and w.mapping_pose_ok and not mapping_issue and g.phase != "relocating"
         self.mapping_status.configure(text="90 个点位已锁定" if locked else "")
         if mapping_issue and w.detect_flag:hint=mapping_issue
         elif w.game_message:hint=w.game_message
+        elif pending_game and g.phase == "opening":
+            hint = "有一局待恢复。可继续原对局，或结束原对局后重新开局。"
         elif g.phase == "opening" and not w.detect_flag:
             camera_status = w.status.get()
             if any(word in camera_status for word in ("无法", "失败", "断开")):
@@ -958,7 +1010,8 @@ class BoardPanel:
         elif g.phase == "opening" and w.opening_hint.startswith("开局待核对"):
             hint = w.opening_hint + "。点击棋格可纠正。"
         actions = {"retry":"继续对弈","resume":"继续对弈","confirm_setup":"确认局面"}
-        text="正在复核…" if g.retry and g.retry_waiting else actions.get(g.retry,"开始对局")
+        text="正在复核…" if g.retry and g.retry_waiting else actions.get(
+            g.retry,"继续对弈" if pending_game else "开始对局")
         enabled=bool((g.retry and not g.setup_missing and not g.retry_waiting) or
                      (w.board_job is None and w.chess_board_ready and not self.connecting and not w.board_config_busy and not mapping_issue))
         can_edit_instruction = w.board_job is None and not self.connecting
@@ -966,7 +1019,6 @@ class BoardPanel:
             field.configure(state="normal" if can_edit_instruction else "disabled")
         selection = self.instruction_squares()
         self.instruction_button.configure(state="normal" if enabled and can_edit_instruction and selection else "disabled")
-        self.point_button.configure(state="normal" if enabled and can_edit_instruction else "disabled")
         if any(value.get().strip() for _,value in self.instruction_fields) and not selection:
             self.instruction_feedback.configure(text="请输入两个不同的格号，如 H7、G7。")
             self.instruction_feedback.grid()
@@ -977,14 +1029,14 @@ class BoardPanel:
         positions=w.preview_points if is_preview else (g.coordinates or w.preview_points)
         if is_preview:
             legal = g.legal if g.confirmed else legal_plays(OPENING)
-            self.display_cells = preview_layout(w.preview_states, g.cells, legal)
+            self.display_cells = preview_layout(w.preview_states, g.cells, legal, w.preview_types)
             if g.phase == "opening":
                 for point,kind in g.opening_edits.items():
                     if kind is None:
                         self.display_cells.pop(point,None)
                     else:
                         self.display_cells[point] = kind
-                if g.opening_edits and not w.game_message and not mapping_issue:
+                if g.opening_edits and not pending_game and not w.game_message and not mapping_issue:
                     hint = "已记录棋子纠正。开始对局时按当前实物盘面复核。"
             if self.display_cells and g.phase in ("paused","error"):
                 head += " · 盘面预览"
@@ -1010,7 +1062,10 @@ class BoardPanel:
             detail = ""
         move = g.move_line()
         visible=bool(g.retry or (w.board_job is None and w.chess_board_ready))
-        key=(head,hint,text,enabled,visible,bool(w.board_job),detail,move,g.phase,tuple(sorted(self.display_cells.items())),g.red_move,g.black_move,selected,g.turns,g.nozzle)
+        stop_visible = bool(w.board_job) or pending_game
+        stop_text = "停止动作" if self.instruction_running else "结束对局"
+        key=(head,hint,text,enabled,visible,choosing,stop_visible,stop_text,detail,move,
+             g.phase,tuple(sorted(self.display_cells.items())),g.red_move,g.black_move,selected,g.turns,g.nozzle)
         if key==self.key:return
         self.key=key
         is_red=((g.phase=="red" and not g.human_black) or
@@ -1022,9 +1077,8 @@ class BoardPanel:
             label.grid() if value else label.grid_remove()
         self.button.configure(text=text,state="normal" if enabled else "disabled")
         self.button.grid() if visible else self.button.grid_remove()
-        self.stop.grid() if w.board_job else self.stop.grid_remove()
-        self.stop.configure(text="停止动作" if self.instruction_running else "结束对局")
-        choosing = w.board_job is None
+        self.stop.grid() if stop_visible else self.stop.grid_remove()
+        self.stop.configure(text=stop_text)
         self.role.grid() if choosing else self.role.grid_remove()
         self.position_turn.grid() if g.phase=="setup" else self.position_turn.grid_remove()
         self.cloud_toggle.grid() if choosing and cloud_configured() else self.cloud_toggle.grid_remove()
@@ -1050,7 +1104,7 @@ def install(namespace):
         self.discard_session=False
         self.confirmed_link=self.board_leaving=self.board_close_after=False
         self.board_feed=FrameFeed(self);self.game_message="";self.camera_label_now=""
-        self.preview_points={};self.preview_states={};self.preview_count="";self.opening_hint="";self.opening_camera=False
+        self.preview_points={};self.preview_states={};self.preview_types={};self.preview_count="";self.opening_hint="";self.opening_camera=False
         self.projection_points={}
         self.visual_reference = None
         self.mapping_pose_ok = False
@@ -1102,7 +1156,7 @@ def install(namespace):
         self.visual_reference = None
         self.board_mapping_error = ""
         self.preview_epoch+=1;self.detect_flag=False;self.chess_board_ready=False;self.preview_points={};self.preview_count=""
-        self.preview_states={};self.opening_hint="";self.projection_points={}
+        self.preview_states={};self.preview_types={};self.opening_hint="";self.projection_points={}
         self.board_feed.invalidate();self.auto_tried.add(label);self.camera_label_now=label
         self.live_board.camera.configure(image="", text="等待相机画面")
         self.live_board.camera.pyimage1 = None
@@ -1138,12 +1192,14 @@ def install(namespace):
         from robot.colour_read import ColourReader,stable_opening,colours,same_camera_pose
         standard=colours(cells_from(opening_positions(OPENING)))
         from robot.snapshot_vision import grid_point,transform_points
-        locator=Locator();reader=ColourReader()
+        from robot.game_decoder import DiscReader
+        locator=Locator();reader=ColourReader();typed=None
         previous=reference=cached=None;last_scan=last_read=last_shell=0.;recent=[]
         boxes = []
         last_attempt = 0.
         last_revalidation = 0.
         last_refine = 0.
+        missing_shell_since = None
         pose = None
         failure = []
         changed = threading.Event()
@@ -1206,7 +1262,13 @@ def install(namespace):
                     if shell is None:
                         boxes.clear()
                         self.board_sample = None
+                        if missing_shell_since is None:
+                            missing_shell_since = now
+                        if (active and not self.mapping_pose_ok and not self.board_mapping_error
+                                and now - missing_shell_since >= 3.):
+                            self.board_mapping_error = "未能确认棋盘外框，请让四条黑边完整入镜并移开遮挡。"
                     else:
+                        missing_shell_since = None
                         if boxes and not same_pose(boxes[-1],shell):
                             boxes.clear()
                             self.board_sample = None
@@ -1268,11 +1330,22 @@ def install(namespace):
                 self.chess_board_ready=pose is not None
                 if (pose is not None and len(recent)==3 and preview.game.phase in PREVIEW_PHASES
                         and now-last_read>.65):
-                    observed=[reader.inspect(frame,pts[[0,8,89,81]]) for frame in recent]
-                    vis=np.logical_and.reduce([v[2] for v in observed])
-                    flat=rectify(raw,matrix)
-                    expected=colours(cells_from(preview.game.cells)) if preview.game.confirmed else standard
-                    states,certain=board_evidence(observed,flat,expected)
+                    corners = pts[[0,8,89,81]]
+                    prepared = [recognition_frame(frame) for frame in recent]
+                    observed = [reader.inspect(frame,corners) for frame in prepared]
+                    vis = np.logical_and.reduce([v[2] for v in observed])
+                    images = [rectify(frame,matrix) for frame in recent]
+                    flat = images[-1]
+                    game = preview.game
+                    expected = colours(cells_from(game.cells)) if game.confirmed else standard
+                    states,certain = board_evidence(observed,flat,expected,images=images)
+                    observed_states = dict(zip(SQUARES,map(int,np.where(certain,states,3))))
+                    layout = preview_layout(observed_states,game.cells,game.legal if game.confirmed else legal_plays(OPENING))
+                    types = {}
+                    if any(piece in ("+", "-") for piece in layout.values()):
+                        if typed is None:
+                            typed = DiscReader()
+                        types = preview_piece_types(typed,prepared,corners,layout)
                     height = mapping.heights[0] if active else None
                     positions = {p:(pt,mapping.xyz(p,height) if height is not None else None,False)
                                  for p,pt in zip(SQUARES,pts)}
@@ -1283,13 +1356,14 @@ def install(namespace):
                             pixel = transform_points(mat,[(rim.x,rim.y)])[0]
                             positions[p] = pixel,positions[p][1],True
                     self.preview_points = positions
-                    self.preview_states=dict(zip(SQUARES,map(int,np.where(certain,states,3))))
+                    self.preview_types = types
+                    self.preview_states = observed_states
                     self.preview_count=f"红 {sum(states==1)} · 黑 {sum(states==2)}" if vis.all() else "棋盘边缘未入镜"
                     different=[coord(SQUARES[j]) for j in np.flatnonzero(certain & (states!=standard))]
                     self.opening_hint=("开局待核对格位 "+"、".join(different[:8]) if different else "")
                     last_read=now
                 elif pose is None and preview.game.phase in PREVIEW_PHASES:
-                    self.preview_points={};self.preview_states={};self.preview_count="";self.opening_hint=""
+                    self.preview_points={};self.preview_states={};self.preview_types={};self.preview_count="";self.opening_hint=""
         finally:
             stopped.set()
             worker.join(timeout=3.1)
@@ -1458,6 +1532,9 @@ def install(namespace):
         self.game_message="";self.live_epoch+=1;self.confirmed_link=self.connect_flag=True
         self.robot_master=None;return True
     def finish_leave(self):
+        speech = getattr(self.live_board, "game_speech", None)
+        if speech is not None:
+            speech.stop()
         self.live_epoch+=1;self.board_leaving=self.confirmed_link=self.connect_flag=False
         self.board_reference=None;self.board_feed.invalidate();self.live_board.game=LiveGame()
         self.game_message=""

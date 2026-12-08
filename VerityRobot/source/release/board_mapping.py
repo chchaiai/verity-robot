@@ -20,7 +20,7 @@ from robot.snapshot_vision import (
 DEFAULT_DIMENSIONS = (200., 200., 175., 175.)
 REFERENCE_SQUARES = ((0, 0), (8, 0), (0, 9))
 BOARD_MAPPING_REQUIRED = "首次使用请在机械臂控制窗口完成并确认「象棋棋盘定位」。"
-BOARD_MOVED = "棋盘或相机位置已变化。请结束对局并重新定位棋盘。"
+BOARD_MOVED = "棋盘或相机位置已变化，正在等待重新定位棋盘。"
 
 
 def square_label(square):

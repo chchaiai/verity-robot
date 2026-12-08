@@ -1,0 +1,52 @@
+{
+  "template_sha256": "7A1AA19605DB00F0F06347D6BEEE7CF959B2986BC1AB235265CDA58659E74417",
+  "release_sha256": "8EF9814B948E98BC02345BB2D45B21107010F227CA3FD54A7F1D2D800EA466F3",
+  "changed_modules": [
+    "robot.board_mapping",
+    "robot.chess_transfer",
+    "robot.full_game",
+    "robot.live_chess"
+  ],
+  "isolated_launcher_install_and_backup": true,
+  "game": [
+    "default_empty_storage_skips_both_confirmations_and_retries_only_mover",
+    "selected_empty_taught_slot_only_checks_after_drop",
+    "uncertain_or_unexpected_board_does_not_retry",
+    "camera_does_not_interrupt_started_transfer_and_stop_is_honoured",
+    "G6_rotation",
+    "G6_same_cell_shift",
+    "G6_lighting",
+    "identity_swap_detected",
+    "one_frame_misclassification",
+    "occlusion_and_clear",
+    "drop_requires_unique_identity",
+    "capture_preserves_mover_identity",
+    "rotated_lit_shifted_rims_to_rotated_robot_axes",
+    "no_commit_on_expected_end",
+    "live_game_keeps_board_side_and_move_history",
+    "shift_before_capture_resumes_same_turn",
+    "shift_after_capture_moves_only_mover",
+    "shift_after_landing_only_verifies",
+    "shift_during_human_turn_rechecks_checkpoint",
+    "validates_90_points_and_rejects_stale_pose"
+  ],
+  "projection": {
+    "intersections": 90,
+    "board_registration": true,
+    "saved_manual_offset": true,
+    "occlusion_preserves_table": true
+  },
+  "fixed_capture": {
+    "captured_drop_mm": [
+      198.0,
+      -200.0,
+      55.0
+    ],
+    "ordinary_destination_is_board": true,
+    "capture_and_mover_use_distinct_routes": true,
+    "pickup_and_grid_landing_share_preflight_sample": true,
+    "physical_commands": 0
+  },
+  "physical_motion_commands": 0,
+  "physical_camera_validation": false
+}

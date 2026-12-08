@@ -1,0 +1,38 @@
+{
+  "template_sha256": "8ef9814b948e98bc02345bb2d45b21107010f227ca3fd54a7f1d2d800ea466f3",
+  "release_sha256": "da0cb75fd77e241dea8d717f3245ba9dfbd11c60cab7d53dd2155b3637dbe13f",
+  "changed_modules": [
+    "robot.live_chess",
+    "robot.full_game",
+    "robot.piece_rim"
+  ],
+  "standard_opening_raw_frames": 2,
+  "correct_squares_per_frame": 90,
+  "composited_D5_pawn_exposure_levels": 3,
+  "synthetic_rim_points": 20,
+  "synthetic_rim_error_upper_bound_rectified_pixels": 1,
+  "recovery_regressions": [
+    "default_empty_storage_skips_both_confirmations_and_retries_only_mover",
+    "selected_empty_taught_slot_only_checks_after_drop",
+    "uncertain_or_unexpected_board_does_not_retry",
+    "camera_does_not_interrupt_started_transfer_and_stop_is_honoured",
+    "G6_rotation",
+    "G6_same_cell_shift",
+    "G6_lighting",
+    "identity_swap_detected",
+    "one_frame_misclassification",
+    "occlusion_and_clear",
+    "drop_requires_unique_identity",
+    "capture_preserves_mover_identity",
+    "rotated_lit_shifted_rims_to_rotated_robot_axes",
+    "no_commit_on_expected_end",
+    "live_game_keeps_board_side_and_move_history",
+    "shift_before_capture_resumes_same_turn",
+    "shift_after_capture_moves_only_mover",
+    "shift_after_landing_only_verifies",
+    "shift_during_human_turn_rechecks_checkpoint",
+    "validates_90_points_and_rejects_stale_pose"
+  ],
+  "physical_hardware_tested": false,
+  "isolated_launcher_install_backup_and_repeat": true
+}

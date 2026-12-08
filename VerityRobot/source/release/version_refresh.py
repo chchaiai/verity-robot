@@ -9,6 +9,15 @@ from tkinter import Button, messagebox
 def install(root, launcher):
     from robot.operation_log import attach
     attach(root)
+
+    def remove_sample_button():
+        for button in root.grid_slaves(column=0):
+            if isinstance(button, Button) and button.cget("text") == "制作样本":
+                button.destroy()
+                break
+
+    root.after_idle(remove_sample_button)
+
     def refresh():
         if button["state"] == "disabled":
             return

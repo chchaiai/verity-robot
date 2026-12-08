@@ -1,0 +1,32 @@
+{
+  "center": [
+    250,
+    0
+  ],
+  "delta_mm": [
+    40,
+    0
+  ],
+  "cells_checked": 90,
+  "previous_center": [
+    210,
+    0
+  ],
+  "x_range": [
+    162.5,
+    337.5
+  ],
+  "hardware_io": false,
+  "locator_midpoints": [
+    [
+      250.0,
+      100.0,
+      36.0
+    ],
+    [
+      250.0,
+      -100.0,
+      36.0
+    ]
+  ]
+}

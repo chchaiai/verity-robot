@@ -170,7 +170,7 @@ def open_setup(controller, root):
         for key, slots in config["slots"].items():
             for index, slot in enumerate(slots):
                 xyz = "，".join(f"{q:g}" for q in slot["point"])
-                label = "连续收纳" if key=="fixed" else {"empty":"空","reserved":"待核对","occupied":"已占用"}[slot["state"]]
+                label = "默认空，连续收纳" if key=="fixed" else {"empty":"空","reserved":"待核对","occupied":"已占用"}[slot["state"]]
                 tree.insert("", "end", iid=f"{key}:{index}", values=(slot_name(key,index), xyz, label))
 
     def ensure_idle():

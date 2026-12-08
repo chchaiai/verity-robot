@@ -13,11 +13,15 @@ import numpy as np
 from robot.operation_log import context, event as audit, tracked, wire_command
 from robot import point_trims
 from robot import chess, manual_chess as manual
-from robot.board_mapping import BOARD_MAPPING_REQUIRED, BOARD_MOVED, logical_corners, same_pose, fit_board
+from robot.board_mapping import (
+    BOARD_MAPPING_REQUIRED, BOARD_MOVED, calibration_key, validation_key, logical_corners, same_pose,
+    fit_board, same_camera_scene, scene_features,
+)
 from robot import vision_chess as vision
 from robot.chess_transfer import LANDING_LIMIT_MM, Settings, slot_name, transfer
 from robot.fixed_turns import ConfirmedSession as PreviousSession, SessionCamera
 from robot.pikafish_game import EngineGame
+from robot.game_speech import turn_prompt
 from robot.game_board import LETTERS, plane
 from robot.game_disc import patch_set, STEP
 from robot.game_decoder import DiscReader
@@ -26,7 +30,8 @@ from robot.game_read import cells_from
 from robot.piece_rim import board_rims, top_rim
 from robot.position_setup import initial_position, review_chips
 from robot.snapshot_vision import (
-    BoardView, PoseTracker, VisionUncertain, board_transform, grid_point, locate_board,
+    BoardView, PoseTracker, VisionUncertain, board_transform, frame_score, grid_point,
+    locate_board as locate_board_contour, order_corners,
     GRID_MARGIN, nearest_square, rectify, transform_points, STEP_X, STEP_Y, MAX_OFFSET_MM, find_disc, SQUARE_SIZE, WARP_SIZE,
 )
 from robot.colour_read import ColourReader, shell_points, colours
@@ -105,7 +110,7 @@ def positioned_view(corners, rectified, pieces):
     return GridBoardView(corners)
 
 
-def board_evidence(rows, rectified=None, reference=None, *, images=()):
+def board_evidence(rows, rectified=None, reference=None, *, images=(), centers=None):
     """Combine three observations and reject printed marks that lack a piece rim."""
     probabilities = np.array([row[0] for row in rows])
     median = np.median(probabilities, axis=0)
@@ -126,7 +131,104 @@ def board_evidence(rows, rectified=None, reference=None, *, images=()):
                         find_disc(frame,center,max_distance=.43,min_support=.62) is None)
             if all(empty_rim(frame) for frame in (images or (rectified,))):
                 states[i],clear[i]=0,True
+    if len(images) >= 3:
+        # The river lettering and shadows at the lower left can dominate a
+        # square-centred crop. Check red ink inside the measured piece face.
+        for i in np.flatnonzero(visible & (states != 0) & ((states != 1) | ~clear)):
+            square = i % 9, i // 9
+            if square[1] not in (4, 5) and not (square[0] <= 3 and square[1] >= 6):
+                continue
+            center = centers[square] if centers is not None else grid_point(square)
+            if sum(red_piece_face(frame, center) for frame in images) >= 2:
+                states[i], clear[i] = 1, True
     return states,clear
+
+
+def red_piece_face(image, center):
+    rim = top_rim(image, center, SQUARE_SIZE, max_distance=.38)
+    if rim is None or rim.support < .59:
+        return False
+    size = 2 * round(.64 * rim.radius) + 1
+    chip = cv2.getRectSubPix(image, (size, size), (rim.x, rim.y))
+    axis = np.arange(size) - size // 2
+    interior = np.hypot(axis[:, None], axis) <= .63 * rim.radius
+    ink = chip[interior].astype(np.float32)
+    light = ink.mean(axis=1)
+    chroma = ink[:, 2] - np.maximum(ink[:, 0], ink[:, 1])
+    background = np.median(chroma[light >= np.median(light)])
+    red_hue = ink[:, 1] - ink[:, 0] <= .45 * (ink[:, 2] - ink[:, 1]) + 3
+    return np.mean(red_hue & (chroma >= 16) & (chroma - background >= 13)) >= .035
+
+
+def refine_bezel(gray, corners):
+    """Fit each outer edge away from the corners and the folding seam."""
+    lo, hi = 8, 200
+    target = np.float32(((lo, lo), (hi, lo), (hi, hi), (lo, hi)))
+    matrix = cv2.getPerspectiveTransform(corners, target)
+    flat = cv2.warpPerspective(gray, matrix, (209, 209)).astype(np.float32)
+    positions = np.r_[24:90, 119:185]
+    lines = []
+    for i in range(4):
+        band = flat[lo-5:lo+6, positions]
+        gradient = band[:-2] - band[2:]
+        strongest = gradient.argmax(axis=0)
+        keep = gradient[strongest, np.arange(len(positions))] >= 20
+        if np.count_nonzero(keep) < len(positions) / 2:
+            return corners
+        points = np.float32(np.column_stack((positions[keep], lo-4+strongest[keep])))
+        for _ in range(i):
+            points = np.column_stack((208-points[:, 1], points[:, 0]))
+        vx, vy, x, y = cv2.fitLine(points, cv2.DIST_L1, 0, .01, .01).ravel()
+        lines.append((vy, -vx, vy*x-vx*y))
+        flat = np.rot90(flat)
+    refined = np.float32([
+        np.linalg.solve(np.array([lines[i-1][:2], lines[i][:2]]),
+                        np.array([lines[i-1][2], lines[i][2]]))
+        for i in range(4)
+    ])
+    return transform_points(np.linalg.inv(matrix), refined)
+
+
+def locate_board(frame):
+    """Find the bezel even when the folding seam splits its contour."""
+    shell = locate_board_contour(frame)
+    if shell is not None:
+        return shell
+
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    smooth = cv2.GaussianBlur(gray, (5, 5), 0)
+    limit = int(np.clip(np.percentile(gray, 42) - 18, 43, 117))
+    dark = cv2.inRange(smooth, 0, limit)
+    closed = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((3, 3), dtype=np.uint8))
+    contours, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    height, width = gray.shape
+    best_score = 0.0
+    for contour in sorted(contours, key=cv2.contourArea, reverse=True)[:38]:
+        if cv2.contourArea(contour) <= .085 * width * height:
+            break
+        hull = cv2.convexHull(contour)
+        outline = cv2.approxPolyDP(hull, .01 * cv2.arcLength(hull, True), True)
+        if len(outline) != 4 or cv2.contourArea(outline) >= .88 * width * height:
+            continue
+        corners = order_corners(outline)
+        if np.any(corners < 1) or np.any(corners > (width - 2, height - 2)):
+            continue
+        sides = np.linalg.norm(corners - np.roll(corners, 1, axis=0), axis=1)
+        if sides.min() < 90 or sides.max() > 2.65 * sides.min():
+            continue
+        matrix = board_transform(corners)
+        flat = cv2.resize(rectify(gray, matrix), (192, 192))
+        score = frame_score(flat)
+        if score <= best_score:
+            continue
+        # A hull can bridge gaps. Require a visible dark bezel on every side.
+        mask = cv2.resize(rectify(dark, matrix), (192, 192), interpolation=cv2.INTER_NEAREST)
+        borders = (mask[1:10, 15:-15], mask[-10:-1, 15:-15],
+                   mask[15:-15, 1:10].T, mask[15:-15, -10:-1].T)
+        if any(np.max(np.mean(side != 0, axis=1)) < .50 for side in borders):
+            continue
+        shell, best_score = refine_bezel(smooth, corners), score
+    return shell
 
 
 def grid_matches(frame, corners):
@@ -268,18 +370,18 @@ def shadow_detail(image):
     return cv2.cvtColor(lab,cv2.COLOR_LAB2BGR)
 
 
-def inspect_piece_types(reader, frame, points):
+def inspect_piece_types(reader, frame, points, focus=()):
     observation = reader.observe(frame,points=points)
     if observation is not None and "centered" in observation:
         uncertain = (observation["occ"] >= .62) & (observation["area"] >= .95)
         uncertain &= observation["visual"][:,1:].max(axis=1) < .90
-        indices = np.flatnonzero(uncertain)
+        indices = sorted(set(np.flatnonzero(uncertain)) | {i for i in focus if observation["area"][i] >= .95})
         if len(indices):
             patches = patch_set(frame,plane(points))
             recentered = []
             squares = []
             for i in indices:
-                rim = top_rim(patches[i],(36,36),STEP)
+                rim = top_rim(patches[i],(36,36),STEP,max_distance=.38 if i in focus else .30)
                 if rim is None or rim.support < .59:
                     continue
                 offset = np.asarray((rim.x-36,rim.y-36))
@@ -315,7 +417,9 @@ def fill_shadow_evidence(reader, frames, points, rectified, reference, states, c
 def opening_evidence(reader, frames, corners, reference, rectified):
     points = shell_points(corners)
     rows = [reader.inspect(recognition_frame(frame), points) for frame in frames]
-    states, clear = board_evidence(rows, rectified, reference)
+    matrix = board_transform(corners)
+    images = tuple(rectify(frame, matrix) for frame in frames)
+    states, clear = board_evidence(rows, rectified, reference, images=images)
     if not clear.all():
         return fill_shadow_evidence(reader,frames,points,rectified,reference,states,clear)
     return states, clear
@@ -478,6 +582,10 @@ def send_arm_command(arm, message, camera_problem, cancelled, report, *, motion=
             except OSError:
                 pass
         raise
+class BoardShift(VisionUncertain):
+    pass
+
+
 class ConfirmedSession(PreviousSession):
     def __init__(self, owner, cancelled, recheck, emit, start_position=None):
         self.configure_session(owner,cancelled,recheck,emit)
@@ -697,7 +805,8 @@ class ConfirmedSession(PreviousSession):
             raise VisionUncertain("棋面太暗，棋子字样无法安全确认，请改善照明。")
         frames = [recognition_frame(photo.raw) for photo in photos]
         evidence = [self.reader.inspect(frame,self.colour_points) for frame in frames]
-        states, clear = board_evidence(evidence,photos[-1].rectified,reference,images=[p.rectified for p in photos])
+        images = [p.rectified for p in photos]
+        states, clear = board_evidence(evidence,images[-1],reference,images=images,centers=self.view.points)
         states, clear = fill_shadow_evidence(self.reader,[p.raw for p in photos],self.colour_points,
                                               photos[-1].rectified,reference,states,clear,images=[p.rectified for p in photos])
         # A faint black cross or reflection can look like ink. Require an
@@ -781,6 +890,12 @@ class ConfirmedSession(PreviousSession):
             shot=self.snapshot(monotonic()+1)
             if shot is None:
                 recent=None
+                try:
+                    self.relock_board(vision.opening_positions(physical),monotonic()+3)
+                except BoardShift:
+                    baseline = self.confirm_checkpoint(self.settings.pending())
+                    self.commit_observation(baseline,physical)
+                    self.emit("ready",(physical,plays) if self.human_black else physical)
                 continue
             scores=self.view.differences(baseline.rectified,shot.rectified)
             changed=[p for p,value in scores.items() if value>=.033]
@@ -889,6 +1004,7 @@ class ConfirmedSession(PreviousSession):
         problems = []
         for square in require:
             readings = []
+            rim_centers = []
             for frame in (*samples, shot):
                 rim = piece_center(frame.rectified,self.view.points[square],radius)
                 if rim is None:
@@ -897,12 +1013,13 @@ class ConfirmedSession(PreviousSession):
                 if nearest_square(center,.36) != square:
                     break
                 readings.append(axes @ (center-grid_point(square)))
+                rim_centers.append((rim.x, rim.y))
             if len(readings) == len(samples)+1:
                 median = np.median(readings,axis=0)
                 if (np.linalg.norm(median) <= MAX_OFFSET_MM
                         and np.max(np.linalg.norm(readings-median,axis=1)) <= PICK_CENTER_SPREAD_MM):
                     offsets[square] = tuple(median)
-                    pixel = transform_points(inverse,[(rim.x,rim.y)])[0]
+                    pixel = transform_points(inverse,[np.median(rim_centers,axis=0)])[0]
                     result[square] = pixel,(*tuple(np.asarray(self.board.xy[square])+median),pick),True
                     continue
             problems.append(item(square))
@@ -949,7 +1066,10 @@ class ConfirmedSession(PreviousSession):
             shell = locate_board(raw)
             if shell is None:
                 return None
+            if tuple(raw.shape[:2]) != tuple(self.board.shape):
+                return None
             if not same_pose(shell,self.board.shell):
+                captures.clear()
                 if not grid_matches(raw,logical_corners(shell,self.board.size)):
                     return None
                 if displaced and not same_pose(shell,displaced[0]):
@@ -957,7 +1077,7 @@ class ConfirmedSession(PreviousSession):
                 displaced.append(shell)
                 if len(displaced) == 3:
                     self.board_store.mark_moved(self.board)
-                    raise VisionUncertain(BOARD_MOVED)
+                    raise BoardShift(BOARD_MOVED)
                 continue
             displaced.clear()
             captures.append((timestamp,raw))
@@ -1050,7 +1170,7 @@ class ConfirmedSession(PreviousSession):
                 fresh = samples[-1]
                 self.emit("coordinates",centers)
                 return fresh
-            except PickupMissed:
+            except (PickupMissed, BoardShift):
                 raise
             except VisionUncertain as error:
                 last = str(error)
@@ -1176,8 +1296,6 @@ class ConfirmedSession(PreviousSession):
         if capture:
             tray_side,index,tray_point = state["slot"]
             tray_name = slot_name(tray_side,index)
-            self.notice(f"请确认{tray_name}及周围无遮挡、可以放入棋子，再继续。", action="resume")
-            self.wait_user()
 
         arm = manual.ManualRobot()
         transfer_pending = False
@@ -1251,14 +1369,16 @@ class ConfirmedSession(PreviousSession):
                 baseline = self.verify_identities(baseline,result,required=landing)
             state["released_mover"] = landing is not None
             state["actual"] = flatten(result)
-            if landing is None:
+            manual_tray_check = landing is None and tray_side != "fixed"
+            if manual_tray_check:
                 self.recheck.clear()
                 self.notice(f"请确认棋子已进入{tray_name}、吸嘴已空，再继续。",action="resume")
                 self.wait_user()
+            if landing is None:
                 state["capture_verified"] = True
-            audit("release_confirmation",source="VISION" if landing else "USER",
+            audit("release_confirmation",source="USER" if manual_tray_check else "VISION",
                   square=item(landing) if landing else tray_name,physical_feedback=None,
-                  evidence="board_after_parking" if landing else "operator_tray_and_empty_nozzle",
+                  evidence="operator_tray_and_empty_nozzle" if manual_tray_check else "board_after_parking",
                   confirmed_board=state["actual"])
             record("视觉确认被吃棋子已离开棋盘" if landing is None else "视觉确认搬运和落位通过",
                    stage="removed_from_board" if landing is None else "landing_verified")
@@ -1377,11 +1497,93 @@ class ConfirmedSession(PreviousSession):
             history=position_data(self.game.history), tokens=list(self.game.moves),
             winner=winner,fen=self.game.fen,human_black=self.human_black,mapping=self.board.identity()))
 
+    @tracked("棋盘定位", lambda self, state: dict(points=90, reason="对局中棋盘偏移"))
+    def reregister_shifted_board(self, state):
+        owner, previous = self.window.owner, self.board
+        store = self.board_store
+        camera = repr(getattr(owner,"_camera_key",None))
+        if (camera != previous.camera or calibration_key(store.root) != previous.calibration
+                or validation_key(store.root) != previous.validation
+                or store.recent_fixture(previous.calibration) > previous.fixture):
+            raise VisionUncertain("相机或校准设置已变化，请恢复原设置后继续。")
+        self.recheck.clear()
+        self.emit("relocating","正在重新定位并校验 90 个点位，请保持棋盘静止。")
+        deadline = monotonic()+8
+        shells = []
+        while monotonic() < deadline:
+            packet = self.safe_frame(deadline)
+            if packet is None:
+                break
+            _, raw = packet
+            shell = locate_board(raw)
+            if (tuple(raw.shape[:2]) != tuple(previous.shape) or shell is None
+                    or not grid_matches(raw,logical_corners(shell,previous.size))):
+                shells.clear()
+                continue
+            if shells and not same_pose(shells[0],shell):
+                shells.clear()
+            shells.append(shell)
+            if len(shells)==3:
+                break
+        if len(shells)!=3:
+            raise VisionUncertain("棋盘位置尚未稳定，请移开遮挡后继续。")
+        shell = np.median(shells,axis=0)
+        returned = same_pose(shell,previous.shell)
+        if returned:
+            if not same_camera_scene(previous.scene,scene_features(raw,shell),previous.shape):
+                raise VisionUncertain("无法确认相机位置保持固定，请恢复原机位后继续。")
+            candidate = previous
+        else:
+            candidate = store.automatic_registration(previous,raw,shell,camera)
+        arm = manual.ManualRobot()
+        try:
+            if arm.connect_robot()!=0:
+                raise VisionUncertain("请连接机械臂并开启「下棋&抓取」后继续。")
+            arm.client.settimeout(20)
+            payload = json.dumps([candidate.xy[p] for p in candidate.xy],separators=(",",":"))
+            self.command(arm,"chess validate "+payload)
+        finally:
+            arm.close()
+        packet = self.safe_frame(monotonic()+3)
+        if packet is None:
+            raise VisionUncertain("点位校验后未取得新的相机画面，请继续复核。")
+        _, raw = packet
+        if (raw.shape[:2] != tuple(candidate.shape) or not same_pose(locate_board(raw),candidate.shell)
+                or not grid_matches(raw,candidate.corners)):
+            raise VisionUncertain("点位校验期间棋盘位置有变化，请待棋盘静止后继续。")
+        self.check_running()
+        if (calibration_key(store.root) != candidate.calibration or validation_key(store.root) != candidate.validation
+                or store.recent_fixture(candidate.calibration) > candidate.fixture or owner.board_mapping is not previous
+                or camera != repr(getattr(owner,"_camera_key",None))):
+            raise VisionUncertain("点位校验期间设置已变化，请核对后继续。")
+        expected = unflatten(state.get("actual",state["before"]))
+        corners = candidate.corners
+        view = positioned_view(corners,rectify(raw,board_transform(corners)),expected)
+        tracker = SessionPoseTracker(raw,view,expected)
+        store.save(candidate)
+        if returned:
+            store.invalid.unlink(missing_ok=True)
+        owner.board_mapping = self.board = candidate
+        owner.mapping_pose_ok = True
+        owner.board_mapping_error = ""
+        owner.board_draft = None
+        self.grid_corners = corners
+        self.view,self.tracker = view,tracker
+        self.colour_points = shell_points(corners)
+        owner.board_reference = view
+        self.last_notice = None
+        state["mapping"] = candidate.identity()
+        self.settings.record(state)
+        audit("board_registered", source="VISION", status="VERIFIED", points=len(candidate.xy))
+        self.emit("verify",None)
+
     def confirm_checkpoint(self, state):
         expected = unflatten(state["before"])
         while True:
             self.check_running()
             try:
+                if self.board_store.was_moved(self.board):
+                    self.reregister_shifted_board(state)
                 shot = self.wait_snapshot(expected,relock=True)
                 self.recovery_position(shot,[expected],expected)
                 typed, shot = self.observations(shot)
@@ -1389,6 +1591,8 @@ class ConfirmedSession(PreviousSession):
                     raise VisionUncertain("棋种位置未核实：" + diagnostic(typed,expected))
                 self.check_recovery_arm()
                 return shot
+            except BoardShift:
+                continue
             except (ValueError,RuntimeError,OSError) as error:
                 self.notice(str(error), action="retry")
                 self.wait_user()
@@ -1421,10 +1625,21 @@ class ConfirmedSession(PreviousSession):
         else:
             guidance = "请移开手和遮挡，摆正提示格的棋子后继续。"
         message = f"{state['step']}。{guidance}"
-        self.emit("recovering", (message,before))
+        self.emit("recovering", (message,unflatten(state.get("actual",state["before"]))))
         auto_review = not state.get("in_flight",motion_stopped)
+        shifted = False
         while True:
-            self.require_board()
+            self.check_running()
+            try:
+                if self.board_store.was_moved(self.board):
+                    shifted = True
+                    self.reregister_shifted_board(state)
+                    baseline = None
+                self.require_board()
+            except (RuntimeError, ValueError, OSError) as error:
+                self.notice(str(error), action="retry")
+                self.wait_user()
+                continue
             operator_review = not auto_review
             if operator_review:
                 self.notice(message, action="retry")
@@ -1468,6 +1683,8 @@ class ConfirmedSession(PreviousSession):
                             return self.execute(state,fresh,"black",displaced=displaced)
                         centers,_ = self.coordinates(fresh,observed,strict=False)
                         self.emit("coordinates",centers)
+                    except BoardShift:
+                        raise
                     except VisionUncertain as error:
                         last = str(error)
                     else:
@@ -1492,8 +1709,9 @@ class ConfirmedSession(PreviousSession):
                             event="恢复后视觉确认搬运和落位通过", stage="landing_verified"))
                         self.settings.record(state)
                         return verified
-                    if motion_stopped or state.get("in_flight"):
-                        self.notice("吃子已完成，确认吸嘴为空并准备好后，只续搬机器棋子。", action="resume")
+                    if (motion_stopped or state.get("in_flight")
+                            or (slot[0] != "fixed" and not state.get("capture_verified"))):
+                        self.notice(f"请确认棋子已进入{slot_name(*slot[:2])}、吸嘴已空，再只续搬机器棋子。",action="resume")
                         self.wait_user()
                     state["capture_verified"] = True
                     state["actual"] = flatten(middle)
@@ -1506,14 +1724,13 @@ class ConfirmedSession(PreviousSession):
                         slot = self.settings.reserve()
                         state["slot"] = slot
                         self.settings.record(state)
-                    if slot and slot[0]!="fixed":
-                        self.notice(f"请确认吸嘴和{slot_name(*slot[:2])}为空，再继续搬运。", action="resume")
-                    else:
+                    if motion_stopped or not shifted:
                         self.notice("请确认吸嘴为空且机械臂可用，再继续搬运。", action="resume")
-                    self.wait_user()
-                    if slot and slot[0]!="fixed":
-                        self.settings.mark(slot[0], slot[1], "reserved")
+                        self.wait_user()
                     return self.execute(state, fresh, "capture" if slot else "black")
+            except BoardShift:
+                auto_review = not state.get("in_flight",motion_stopped)
+                continue
             except (RuntimeError, ValueError, OSError) as error:
                 self.check_running()
                 message = str(error)
@@ -1526,13 +1743,14 @@ class ConfirmedSession(PreviousSession):
         self.require_board()
         try:
             state = None
+            turn_intro = "对局开始。"
             if self.start_position is None:
                 state=self.settings.pending()
             else:
                 self.settings.abandon()
             if state is not None:
                 if state.get("mapping") != self.board.identity():
-                    raise VisionUncertain("待恢复的棋步使用了另一套棋盘点位，请核对盘面后重新开始对局。")
+                    raise VisionUncertain("原对局的点位与当前点位不同。请核对实物盘面。若要另开一局，请先结束原对局。")
                 self.human_black=bool(state.get("human_black",False))
                 self.machine_black=not self.human_black
                 self.emit("sides",self.human_black)
@@ -1546,8 +1764,12 @@ class ConfirmedSession(PreviousSession):
                 self.game.fen = state.get("fen")
                 self.checkpoint(physical_position(self.game.history[-1],self.human_black),state["winner"])
                 if state["winner"]:
-                    self.emit("end", state["winner"] + "获胜")
+                    self.settings.abandon()
+                    result = state["winner"] + "获胜"
+                    self.emit("end", result)
+                    self.emit("speech", "对局结束。" + result + "。")
                     return
+                turn_intro = "对局继续。"
             else:
                 self.emit("sides",self.human_black)
                 turn_black=False
@@ -1564,12 +1786,16 @@ class ConfirmedSession(PreviousSession):
                     turn_black=self.setup_turn_black
                     if not manual.can_play(self.game.history[-1]):
                         self.emit("end","当前行棋方无合法走法。")
+                        self.emit("speech", "对局结束。当前行棋方无合法走法。")
                         return
                     if turn_black != self.human_black:
                         self.commit_observation(baseline,initial)
-                        baseline=self.play_machine(self.game.prepare_machine(self.machine_black),baseline)
-                        if not manual.can_play(self.game.history[-1]):
+                        self.emit("speech", turn_prompt(self.machine_black, turn_intro))
+                        turn = self.game.prepare_machine(self.machine_black)
+                        baseline = self.play_machine(turn, baseline)
+                        if turn.winner:
                             return
+                        turn_intro = "吃子。" if turn.captures else ""
                 else:
                     baseline=self.opening()
             while True:
@@ -1579,20 +1805,29 @@ class ConfirmedSession(PreviousSession):
                 self.commit_observation(baseline,physical)
                 self.checkpoint(physical)
                 self.emit("ready",(physical,player_plays(position,self.human_black)) if self.human_black else physical)
+                self.emit("speech", turn_prompt(self.human_black, turn_intro))
                 move, observed = self.recognize_player(baseline)
+                player_captured = manual.piece_at(physical, move[1]) != "."
                 indices=tuple(chess.parse(manual.square_name((8-x,9-y) if self.human_black else (x,y))) for x,y in move)
                 after=manual.legal_move(position,indices)
                 player_position=physical_position(after,self.machine_black)
                 self.piece_ids = self.moved_ids(self.identities(vision.opening_positions(physical)),move)
                 self.commit_observation(observed,player_position)
                 self.emit("red",(move,player_position))
+                player_intro = "吃子。" if player_captured else ""
+                if manual.can_play(after):
+                    self.emit("speech", turn_prompt(self.machine_black, player_intro))
                 turn=self.game.player_move(*move,self.human_black) if self.human_black else self.game.prepare(*move)
                 if not turn.black_move:
-                    self.emit("end",turn.winner+"获胜")
+                    self.settings.abandon()
+                    result = turn.winner + "获胜"
+                    self.emit("end", result)
+                    self.emit("speech", player_intro + "对局结束。" + result + "。")
                     return
                 baseline=self.play_machine(turn,observed)
                 if turn.winner:
                     return
+                turn_intro = "吃子。" if turn.captures else ""
         finally:
             if self.window.owner.board_reference is self.view:
                 self.window.owner.board_reference = None
@@ -1638,8 +1873,11 @@ class ConfirmedSession(PreviousSession):
         self.checkpoint(actual,turn.winner)
         if turn.winner:
             self.commit_observation(baseline,actual)
+            self.settings.abandon()
             self.emit("ready",(actual,()) if self.human_black else actual)
-            self.emit("end", turn.winner + "获胜")
+            result = turn.winner + "获胜"
+            self.emit("end", result)
+            self.emit("speech", ("吃子。" if turn.captures else "") + "对局结束。" + result + "。")
         return baseline
 
 

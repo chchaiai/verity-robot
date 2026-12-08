@@ -45,6 +45,10 @@ def top_rim(image, expected, spacing, max_distance=.30, expected_radius=None):
 
     def score(candidates):
         cx, cy, radius = np.float32(candidates).T[:, :, None]
+        visible = ((cx + (radius + 3) * _RAYS[0] >= 0)
+                   & (cx + (radius + 3) * _RAYS[0] <= light.shape[1] - 1)
+                   & (cy + (radius + 3) * _RAYS[1] >= 0)
+                   & (cy + (radius + 3) * _RAYS[1] <= light.shape[0] - 1))
         samples = []
         for distance in (-3, -1, 1, 3):
             xx = cx + (radius + distance) * _RAYS[0]
@@ -55,7 +59,7 @@ def top_rim(image, expected, spacing, max_distance=.30, expected_radius=None):
         # The visible top face is generally lighter than the side or its
         # shadow. The outer boundary of a cast shadow usually reverses this.
         signed = .65 * (near_inside - near_outside) + .35 * (inner - outer)
-        positive = np.maximum(signed, 0)
+        positive = np.where(visible, np.maximum(signed, 0), 0)
         strong = positive >= threshold
         sectors = strong.reshape(-1, 8, 8).mean(axis=2)
         opposed = np.minimum(sectors[:, :4], sectors[:, 4:])
@@ -107,7 +111,10 @@ def top_rim(image, expected, spacing, max_distance=.30, expected_radius=None):
     track = np.arange(edge.shape[1])
     index = edge.argmax(axis=0)
     peak = edge[index,track]
-    keep = (index>0)&(index<edge.shape[0]-1)&(peak>=2*threshold)
+    outer = best[2] + 3
+    end_x, end_y = best[:2, None] + outer * _RAYS
+    visible = (end_x >= 0) & (end_x <= light.shape[1]-1) & (end_y >= 0) & (end_y <= light.shape[0]-1)
+    keep = (index>0)&(index<edge.shape[0]-1)&(peak>=2*threshold)&visible
     directions = _RAYS[:,keep].T
     if len(directions)>=22:
         kk, angular = index[keep],track[keep]
