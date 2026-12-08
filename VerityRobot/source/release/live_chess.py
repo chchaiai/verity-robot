@@ -30,7 +30,7 @@ GREEN = "#007266"
 
 
 def arm_reply(arm, message):
-    arm.send_line(message)
+    arm.send_line(wire_command(message))
     reply = arm.responses.readline(4096).decode("utf-8").strip()
     if reply != "done":
         raise RuntimeError(reply.removeprefix("error:").strip() or "机械臂连接已关闭。")
@@ -224,7 +224,7 @@ class LiveGame:
 
 
 
-from robot.operation_log import attach as attach_log, event as audit
+from robot.operation_log import Task, attach as attach_log, event as audit, interaction, wire_command
 from uuid import uuid4
 
 class BoardPanel:
@@ -418,6 +418,8 @@ class BoardPanel:
         g = self.game
         valid = point is not None and 0<=point[0]<9 and 0<=point[1]<10
         g.selected = point if valid else None
+        if valid:
+            audit("ui_board_square", status="SELECTED", square=coord(point), edit=edit)
         self.key = None
         self.refresh()
         if not edit or not valid or g.phase not in ("opening","setup") or not self.owner.chess_board_ready:
@@ -770,8 +772,9 @@ class BoardPanel:
         update()
         refresh_history()
 
-    def action(self, start_position=None, *, instruction=None, retest=None):
+    def action(self, start_position=None, *, instruction=None, retest=None, _user=None):
         w,g = self.owner,self.game
+        user = _user or interaction.get()
         hover_id=uuid4().hex if retest is not None else None
         def trace(stage,**extra):
             if hover_id:
@@ -802,7 +805,7 @@ class BoardPanel:
                     return
                 if ok is True:
                     w.game_message = ""
-                    self.action(start_position,instruction=instruction,retest=retest)
+                    self.action(start_position,instruction=instruction,retest=retest,_user=user)
                 else:
                     w.game_message = ok if isinstance(ok,str) else "请先在机械臂控制窗口连接设备并开启「下棋&抓取」。"
                     if retest is not None:
@@ -823,6 +826,7 @@ class BoardPanel:
                 g.retry_waiting = True
             else:
                 g.retry = False
+            audit("game_resume_requested", task_id=getattr(w, "_audit_active_task", None) or getattr(w, "_audit_game_task", None), status="RECOVERING")
             w.board_job[1].set()
             self.refresh()
             return
@@ -846,10 +850,20 @@ class BoardPanel:
         w.game_message = ""
         cancelled, recheck = threading.Event(),threading.Event()
         w.board_job = cancelled,recheck
+        kind = "悬停复测" if retest is not None else "手动搬运" if instruction is not None else "对局"
+        task = Task(kind, task_id=hover_id, parent_event_id=user,
+                    **(dict(start=coord(instruction[0]), target=coord(instruction[1])) if instruction else {}))
+        w._audit_game_task = task.id
+        w._audit_active_task = None
+        task.state("QUEUED")
         w.position_draft = None
         last_lift = [object()]
 
         def emit(kind, data):
+            if kind in ("sides","end","verify","error","ready","scanning","step","coordinates"):
+                audit("game_" + kind, source="VISION" if kind in ("verify","coordinates","scanning") else "SYSTEM",
+                      status="FAILED" if kind == "error" else None,
+                      data=data)
             if kind=="lift":
                 if last_lift[0]==data:
                     return
@@ -873,9 +887,19 @@ class BoardPanel:
             w.events.put((deliver,None))
 
         def run():
+            with task.activate():
+                task.state("RUNNING")
+                message = run_session()
+                task.state("CANCELLED" if cancelled.is_set() else "FAILED" if message else "SUCCEEDED",
+                           error=message or None)
+                return message
+
+        def run_session():
             try:
                 if retest is not None:
-                    InstructionSession(w,cancelled,recheck,emit).retest(*retest[:2],task_id=hover_id)
+                    session=InstructionSession(w,cancelled,recheck,emit)
+                    session.check_point_revision=retest[3] if len(retest)>3 else None
+                    session.retest(*retest[:2],task_id=hover_id)
                 elif instruction is not None:
                     InstructionSession(w,cancelled,recheck,emit).run(*instruction)
                 else:
@@ -1072,6 +1096,7 @@ def install(namespace):
         if self.closed or self.board_job or self.board_config_busy or self.opening_camera:return
         choice=getattr(self,"_camera_choices",{}).get(label)
         if choice is None:return
+        audit("vision_camera_requested", status="REQUESTED", camera=label)
         self.mapping_pose_ok = False
         self.board_sample = self.board_draft = None
         self.visual_reference = None
@@ -1090,6 +1115,8 @@ def install(namespace):
         if self.closed:return result
         if self.opening_camera and (self.preview_running or str(self.refresh_camera.cget("state"))=="normal"):
             self.opening_camera=False
+            audit("vision_camera_connection", status="CONNECTED" if self.capture else "FAILED",
+                  level="INFO" if self.capture else "ERROR", camera=self.camera_label_now)
         choices=getattr(self,"_camera_choices",{})
         if not self.capture and not self.opening_camera and not self.auto_tried and choices:
             real=[k for k,v in choices.items() if not v.virtual]
@@ -1310,10 +1337,23 @@ def install(namespace):
         store = self.board_store
         self.board_draft = candidate
         self.board_config_busy = True
+        task = Task("点位微调" if complete else "棋盘定位", points=len(candidate.xy))
+        task.state("QUEUED")
         if previous is None:
             self.mapping_pose_ok = False
 
         def finish(error):
+            with task.activate():
+                finish_result(error)
+                if self.board_mapping is candidate:
+                    audit("board_registered", status="VERIFIED", points=len(candidate.xy))
+                    task.state("SUCCEEDED")
+                elif error:
+                    task.state("FAILED", error=error)
+                else:
+                    task.state("CANCELLED", result=self.board_mapping_error or "候选棋盘未应用")
+
+        def finish_result(error):
             self.board_config_busy = False
             if self.closed or self.preview_epoch != epoch or self.board_job:
                 if complete and not self.closed:
@@ -1364,6 +1404,11 @@ def install(namespace):
                 complete("")
 
         def validate():
+            with task.activate():
+                task.state("RUNNING")
+                validate_board()
+
+        def validate_board():
             link = None
             error = ""
             try:
@@ -1425,6 +1470,8 @@ def install(namespace):
     def leave(self,end_game=False):
         self.discard_session=self.discard_session or end_game
         if self.board_job:
+            audit("game_stop_requested", task_id=getattr(self,"_audit_game_task",None), status="REQUESTED",
+                  end_game=end_game)
             self.board_leaving=True;self.board_job[0].set();self.board_job[1].set()
             self.live_board.game.phase=("instruction_stopping" if self.live_board.instruction_running else "stopping")
             self.live_board.game.nozzle=None

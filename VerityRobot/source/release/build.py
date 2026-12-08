@@ -12,7 +12,7 @@ sys.path.insert(0, str(INTEGRATION))
 from frozen_package import CArchive, PYZArchive
 from launcher_navigation import add_version_refresh
 
-MODULES = ("operation_log", "arm_control", "point_trims", "board_mapping", "full_game", "live_chess", "chess_transfer", "position_setup", "piece_rim",
+MODULES = ("operation_log", "operation_history", "operation_panel", "arm_control", "point_trims", "board_mapping", "full_game", "live_chess", "chess_transfer", "position_setup", "piece_rim",
            "vacuum_control", "pikafish_game", "calibration_history", "version_refresh")
 DEFAULT = HERE.parents[1] / "main" / "Verity Robot.exe"
 LOCAL_APP_DATA = getenv("LOCALAPPDATA")
@@ -41,9 +41,10 @@ def main():
             additions[key] = code
         elif marshal.loads(embedded.read(key)) != marshal.loads(code):
             replacements[key] = code
+    removed = embedded.entries.pop("robot.palm_weights", None)
     # Reuse the verified binary byte for byte when the overlays are unedited.
     changes = {}
-    if replacements or additions:
+    if replacements or additions or removed is not None:
         changes["PYZ-00.pyz"] = embedded.build(replacements, additions)
     main_code = add_version_refresh(template.read("main"))
     if marshal.loads(main_code) != marshal.loads(template.read("main")):
@@ -53,6 +54,7 @@ def main():
         file.write(content)
     readback = CArchive(args.output)
     archived = PYZArchive(readback.read("PYZ-00.pyz"))
+    assert "robot.palm_weights" not in archived.entries
     assert all(archived.read(key) == code for key, code in {**replacements, **additions}.items())
     assert marshal.loads(readback.read("main")) == marshal.loads(main_code)
     print(sha256(readback.data).hexdigest())

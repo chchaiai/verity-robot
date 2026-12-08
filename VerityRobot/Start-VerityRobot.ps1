@@ -84,6 +84,42 @@ try {
     if (Test-Path -LiteralPath $package) {
         Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-console-20261207.bak') '30EF03DF5797800FB6C185D144EA2F48ED03D34C0B205E3BD286E60D1B1B2818' '8F92A5E49F71480F761306139336AFC36621DED9AA1E955A03671C28E4637FD7'
     }
+    $package = Join-Path $PSScriptRoot '发布/执行状态与通信-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-execution-sync-20261207.bak') '8F92A5E49F71480F761306139336AFC36621DED9AA1E955A03671C28E4637FD7' 'DF2F95D7747DF7D749AF7C5AF0CCF9AE19F64A11D66A9A5F18868928F8CE4A7A'
+    }
+    $package = Join-Path $PSScriptRoot '发布/直达搬运-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-direct-transfer-20261207.bak') 'DF2F95D7747DF7D749AF7C5AF0CCF9AE19F64A11D66A9A5F18868928F8CE4A7A' '620F77F9EB4EF74F2F5525A44743F1C0D348F6C8688FEE3FCF069FB3A182CDDD'
+    }
+    $package = Join-Path $PSScriptRoot '发布/操作日志-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-operation-audit-20261207.bak') '620F77F9EB4EF74F2F5525A44743F1C0D348F6C8688FEE3FCF069FB3A182CDDD' 'BDB7DF50ED9599616B9571576D2807423EDF16ED4B20BE457DBD3FECE4671564'
+    }
+    $package = Join-Path $PSScriptRoot '发布/操作日志线程修复-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-operation-writer-20261207.bak') 'BDB7DF50ED9599616B9571576D2807423EDF16ED4B20BE457DBD3FECE4671564' '157E1EDA6389C27B21CA54E14EAF9C10C5286D252BE8CE45D12C02211585DE20'
+    }
+    $package = Join-Path $PSScriptRoot '发布/操作日志入口-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-operation-entry-20261207.bak') '157E1EDA6389C27B21CA54E14EAF9C10C5286D252BE8CE45D12C02211585DE20' 'E4CCBE32E7F817F558C264227E5F586925AE869C5AA8E386BBCE8AA7AFB73B61'
+    }
+    $package = Join-Path $PSScriptRoot '发布/吸附与视觉复核-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-vacuum-review-20261207.bak') 'E4CCBE32E7F817F558C264227E5F586925AE869C5AA8E386BBCE8AA7AFB73B61' 'E8E79A04ED0B380D5AD9EB736A36378A9071F65B0661E1B1F872E879BE5A5080'
+    }
+    $package = Join-Path $PSScriptRoot '发布/移除手掌检测-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-remove-hand-20261207.bak') 'E8E79A04ED0B380D5AD9EB736A36378A9071F65B0661E1B1F872E879BE5A5080' '7D4295F0088C0423E419C12202529FA58BC6A7E9C8E397204CCC4B55330C0E1B'
+    }
+    $package = Join-Path $PSScriptRoot '发布/持子横移与落子复核-20261207/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-carry-review-20261207.bak') '7D4295F0088C0423E419C12202529FA58BC6A7E9C8E397204CCC4B55330C0E1B' '5821AFE443FC31A7117507C01F63B7481E50809E42F28621F6EDBC572471357F'
+    }
+    $package = Join-Path $PSScriptRoot '发布/停靠复检与自动重试-20261208/Verity Robot.exe'
+    if (Test-Path -LiteralPath $package) {
+        Install-VerityUpdate $app[0].FullName $package (Join-Path $base 'Verity Robot-before-park-retry-20261208.bak') '5821AFE443FC31A7117507C01F63B7481E50809E42F28621F6EDBC572471357F' '7A1AA19605DB00F0F06347D6BEEE7CF959B2986BC1AB235265CDA58659E74417'
+    }
     $temp = Join-Path $main 'logs\temp'
     New-Item -ItemType Directory -Path $temp -Force | Out-Null
     $env:TEMP = $temp

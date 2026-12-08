@@ -196,8 +196,7 @@ def wire_checks():
     pick = (180., 20., 12.)
     tray = (160., 130., 20.)
     landing = (180., 0., 13.)
-    park = (70.,120.,50.)
-    stages = list(transfer(pick, tray, park) + transfer(pick, landing, park))
+    stages = list(transfer(pick, tray) + transfer(pick, landing))
     saved = vacuum.DEFAULTS.copy()
     assert saved == {"grip_p3":2500,"grip_p4":2500,"release_p3":2500,"release_p4":1500}
     assert vacuum.load(fixture) == saved
@@ -316,8 +315,7 @@ def travel_checks():
     start = (198,-200,19)
     source = (144.79044,48.42799,14)
     target = (166.25,48.6111,19)
-    park = (70,120,50)
-    route = vacuum.segmented_transfer(transfer(source,target,park), start)
+    route = vacuum.segmented_transfer(transfer(source,target), start)
     point = start
     horizontal = vertical = 0
     for stage in route:
@@ -334,9 +332,10 @@ def travel_checks():
                 assert dist(point,following) <= vacuum.VERTICAL_STEP_MM + .001
                 vertical += 1
             point = following
-    assert route[0][0][1:3] == start[:2] and point == park
+    assert route[0][0][1:3] == start[:2]
+    assert point == (*target[:2], vacuum.PICK_TRAVEL_MIN_Z_MM)
     try:
-        vacuum.segmented_transfer(transfer(source,target,park), None)
+        vacuum.segmented_transfer(transfer(source,target), None)
     except ValueError:
         pass
     else:
@@ -358,7 +357,6 @@ def travel_preflight_checks():
         tk.Misc.mainloop = old_mainloop
     try:
         limits=load_limits(Path(control.ROOT))
-        park=(70,120,50)
         start=(198,-200,55)
         logged_pairs = (
             ((144.79044,48.42799,14),(166.25,48.6111,19)),
@@ -368,7 +366,7 @@ def travel_preflight_checks():
         checks=[]
         pairs=(*logged_pairs,(logged_pairs[1][0],FIXED_STORAGE))
         for source,target in pairs:
-            base_route=transfer(source,target,park,clearance_z=21,elevated_target=target==FIXED_STORAGE)
+            base_route=transfer(source,target,clearance_z=21,elevated_target=target==FIXED_STORAGE)
             route=vacuum.segmented_transfer(base_route,start)
             for stage in route:
                 control.prepare_plan(stage, board.resolve_pose, limits, (control.INIT_ENGINE,)*control.ENGINE_NUM)
@@ -377,7 +375,7 @@ def travel_preflight_checks():
         try:
             centers = [tuple(arm.square_xyz((x,y))[:2])+(14,) for y in range(10) for x in range(9)]
             for source in centers:
-                route=vacuum.segmented_transfer(transfer(source,source,vacuum.PARK_POINT),vacuum.PARK_POINT)[0]
+                route=vacuum.segmented_transfer(transfer(source,source),vacuum.PARK_POINT)[0]
                 assert route[0]==("move",*vacuum.PARK_POINT[:2],vacuum.PICK_TRAVEL_MIN_Z_MM)
                 control.prepare_plan(route,board.resolve_pose,limits,(control.INIT_ENGINE,)*control.ENGINE_NUM)
         finally:
@@ -390,8 +388,8 @@ def travel_preflight_checks():
 
 def occlusion_transfer_checks():
     from queue import Queue
-    from threading import Event,Lock
-    from robot.full_game import ConfirmedSession, flatten, manual
+    from threading import Event
+    from robot.full_game import ConfirmedSession, board_colours, flatten, manual
     from robot.snapshot_vision import VisionUncertain
 
     root=tk.Tk()
@@ -430,8 +428,7 @@ def occlusion_transfer_checks():
 
     old_robot=manual.ManualRobot
     try:
-        for scenario in ("normal","cancel_after_return","hand","hand_before"):
-            hand_interruption = scenario=="hand"
+        for scenario in ("normal","cancel_after_return","camera_during","camera_before"):
             history=[]
             checked=[]
             blocked=False
@@ -455,89 +452,59 @@ def occlusion_transfer_checks():
                     if message=="pause":
                         board.pause()
                         return
-                    if message=="chess step 1 track":
-                        assert blocked and outputs()==[[(3,2500),(4,2500)]]
+                    if message=="chess transfer track":
+                        blocked=True
                     board.do_command(message)
-                    if message.startswith("chess step"):
-                        blocked=message=="chess step 0 track"
                     replies.put(b"done\n")
             manual.ManualRobot=FakeArm
 
             def wait_snapshot(expected,*,landing=None,**_):
-                assert not blocked, "board recognition ran with the arm covering the source"
                 checked.append(landing)
-                if landing is not None:
-                    assert expected==final and target in poses
-                    assert board.last_cartesian_point==vacuum.PARK_POINT
-                    if scenario=="cancel_after_return":
-                        raise VisionUncertain("结束对局")
+                assert expected==final and target in poses
+                assert board.last_cartesian_point==vacuum.PARK_POINT
+                if scenario=="cancel_after_return":
+                    raise VisionUncertain("结束对局")
                 return frame
 
-            def wait_clear(_):
-                if scenario=="hand_before" or (hand_interruption and blocked):
-                    raise VisionUncertain("检测到手进入相机画面")
             session=SimpleNamespace(
-                settings=SimpleNamespace(heights=lambda:(picked[2],target[2]),record=lambda _:None),
-                emit=lambda *_:None,wait_snapshot=wait_snapshot,
-                view=SimpleNamespace(differences=lambda *_:{}),stable_photos=lambda _:[frame]*3,
-                coordinates=lambda *_a,**_k:({source:(None,picked,True),landing:(None,target,False)},
+                settings=SimpleNamespace(record=lambda _:None),
+                emit=lambda *_:None,wait_snapshot=wait_snapshot,snapshot=lambda _:frame,
+                stable_photos=lambda *_a,**_k:[frame]*3,
+                coordinates=lambda *_a,**_k:({source:((1.,2.),picked,True),landing:((3.,4.),target,False)},
                                               {source:(0,0)}),
-                check_running=lambda:None,cancelled=Event(),
-                watch=SimpleNamespace(wait_clear=wait_clear,current_problem=lambda:"",lock=Lock(),
-                                      moving=False,clear_frames=0))
+                check_running=lambda:None,cancelled=Event())
             session.require_board = lambda:None
+            session.verify_identities = lambda shot, *_a, **_k:shot
+            session.physical_evidence = lambda *_:(board_colours(before),np.ones(90,bool),[])
+            session.board_store = SimpleNamespace(root=Path(control.ROOT))
             session.board = SimpleNamespace(heights=(picked[2],target[2]),
                 xyz=lambda square,z:(*(picked if square==source else target)[:2],z),
                 identity=lambda:"recording")
-            session.camera_problem = lambda: ("相机画面被挡" if scenario=="hand_before"
-                or (blocked and hand_interruption) else "")
-            def check_landing(*_):
-                if hand_interruption:
-                    raise VisionUncertain("相机画面被挡")
-            session.wait_drop_clear = check_landing
+            session.camera_problem = lambda: ("相机画面被挡" if scenario=="camera_before"
+                or (blocked and scenario=="camera_during") else "")
+            session.wait_drop_clear=lambda *_:None
             session.pickup_sample=lambda *a:ConfirmedSession.pickup_sample(session,*a)
             session.command=lambda *a,**k:ConfirmedSession.command(session,*a,**k)
             session.pause_arm=lambda a:ConfirmedSession.pause_arm(session,a)
-            if scenario=="hand_before":
-                try:
-                    ConfirmedSession.execute(session,state,frame,"black")
-                except VisionUncertain:
-                    pass
-                else:
-                    raise AssertionError("motion started while a hand was detected")
-                assert STOP not in wire.events and not poses and not board.cancel_motion.is_set()
-                assert board.current_calibration_position()[0]==vacuum.PARK_POINT
-            elif hand_interruption:
+            if scenario in ("camera_before","cancel_after_return"):
                 try:
                     ConfirmedSession.execute(session,state,frame,"black")
                 except VisionUncertain as error:
-                    assert "相机画面被挡" in str(error)
+                    assert str(error)==("结束对局" if scenario=="cancel_after_return" else "相机画面被挡")
                 else:
-                    raise AssertionError("place continued after detecting a hand")
-                assert checked==[None]
-                assert history[-1]=="pause" and target not in poses
+                    raise AssertionError("game unexpectedly continued")
             else:
-                if scenario=="cancel_after_return":
-                    try:
-                        ConfirmedSession.execute(session,state,frame,"black")
-                    except VisionUncertain as error:
-                        assert str(error)=="结束对局"
-                    else:
-                        raise AssertionError("game unexpectedly continued")
-                    assert not board.cancel_motion.is_set() and STOP not in wire.events
-                    board.connection=SimpleNamespace(sendall=lambda _:None)
-                    board.do_command("chess ready")
-                    assert board.current_calibration_position()[0]==vacuum.PARK_POINT
-                    board.do_command("chess park")
-                else:
-                    assert ConfirmedSession.execute(session,state,frame,"black") is frame
-                assert checked==[None,landing]
-                assert history[-2:]==["chess step 0 track","chess step 1 track"]
+                assert ConfirmedSession.execute(session,state,frame,"black") is frame
+            assert not board.cancel_motion.is_set() and STOP not in wire.events
+            assert board.current_calibration_position()[0]==vacuum.PARK_POINT
+            if scenario=="camera_before":
+                assert not checked and not poses and not outputs()
+            else:
+                assert checked==[landing] and history[-1]=="chess transfer track"
                 assert outputs()==[[(3,2500),(4,2500)],[(3,2500),(4,1500)],[(3,1500),(4,1500)]]
-        return {"h7_pickup":picked,"e7_landing":target,"final_park":vacuum.PARK_POINT,
-                "placed_during_simulated_board_occlusion":True,"board_verified_after_return":True,
-                "end_during_final_verification_reuses_park":True,
-                "camera_failure_blocks_placement":True,
+        return {"h7_pickup":picked,"e7_landing":target,"automatic_park":vacuum.PARK_POINT,
+                "board_verified_after_park":True,"end_during_final_verification_keeps_known_position":True,
+                "camera_failure_during_motion_allows_parking":True,
                 "camera_failure_before_motion_preserves_reference":True,"actual_calibration":True,"physical_commands":0}
     finally:
         manual.ManualRobot=old_robot
@@ -922,7 +889,7 @@ def pulse_xy_checks():
 
 def fixed_capture_checks():
     from robot.chess_transfer import FIXED_STORAGE
-    from robot.full_game import ConfirmedSession, flatten, manual
+    from robot.full_game import ConfirmedSession, board_colours, flatten, manual
     from threading import Event
 
     source, target = (7,7),(4,7)
@@ -940,45 +907,42 @@ def fixed_capture_checks():
         def close(self): pass
         def square_xyz(self, square): return (*square, 19.)
 
-    def wait_user():
-        raise AssertionError("capture paused for storage confirmation")
-
-    def command(_arm, command, **_):
+    def command(_arm, command, *, on_motion=None, **_):
         if command.startswith("chess prepare "):
-            assert state["pickup_xyz"]=={"H7":(*source,14),"E7":(target[0]+1,target[1]-2,14)}
-            assert state["landing_xyz"]==(*target,19)
             calls.append(json.loads(command[len("chess prepare "):]))
         else:
             calls.append(command)
+        if on_motion:
+            on_motion()
 
     session = SimpleNamespace(
-        emit=lambda *_: None,
+        emit=lambda *_: None,notice=lambda *_a,**_k:None,require_board=lambda:None,
+        board=SimpleNamespace(heights=(14,19),xyz=lambda point,z:(*point,z),identity=lambda:"fixed"),
+        board_store=SimpleNamespace(root=Path(control.ROOT)),
+        wait_drop_clear=lambda *_:None,verify_identities=lambda shot,*_a,**_k:shot,
         settings=SimpleNamespace(heights=lambda: (14,19), record=lambda _: None,
                                  mark=lambda *item: calls.append(item)),
-        watch=None, recheck=Event(), wait_user=wait_user,
-        wait_snapshot=lambda *_a,**_k: frame, stable_photos=lambda _: [frame]*3,
-        view=SimpleNamespace(differences=lambda *_: {}),
-        coordinates=lambda *_a,**_k: (
-            {source:(None,(*source,19),True),target:(None,(target[0]+1,target[1]-2,19),True)},
-            {source:(0,0),target:(1,-2)}),
+        watch=None, recheck=Event(), wait_user=lambda:None,
+        wait_snapshot=lambda *_a,**_k: frame, snapshot=lambda _:frame, check_running=lambda:None,
         command=command,
     )
-    session.pickup_sample=lambda *args:ConfirmedSession.pickup_sample(session,*args)
+    centers = {source:((0,0),(*source,14),True),target:((0,0),(target[0]+1,target[1]-2,14),True)}
+    session.pickup_sample=lambda *_: (frame,centers,{source:(0,0),target:(1,-2)})
     old_robot = manual.ManualRobot
     manual.ManualRobot = FakeArm
     try:
         assert ConfirmedSession.execute(session,state,frame,"capture") is frame
     finally:
         manual.ManualRobot = old_robot
-    stages = calls[0]
+    stages = calls[0] + calls[2]
     assert stages[0][1] == ["move",target[0]+1,target[1]-2,14.]
     assert stages[1][1] == ["move",198.,-200.,55.]
     assert stages[1][2] == ["down"]
     assert stages[3][1] == ["move",*target,19.]
-    assert stages[3][-1] == ["move",*vacuum.PARK_POINT]
-    assert calls[1:] == ["chess step 0","chess step 1","chess step 2","chess step 3"]
+    assert stages[3][-1][:3] == ["move",*target]
+    assert calls[1::2] == ["chess transfer","chess transfer"]
     return {"captured_drop_mm":FIXED_STORAGE, "ordinary_destination_is_board":True,
-            "capture_continues_without_storage_confirmation":True,
+            "capture_and_mover_use_distinct_routes":True,
             "pickup_and_grid_landing_share_preflight_sample":True, "physical_commands":0}
 
 
@@ -1049,11 +1013,11 @@ def single_trial_checks():
         primary.invoke()
         assert actions[reach] == ("wait",1.5)
         assert ("move",198.,-200.,55.) in actions[reach:]
-        assert board.last_cartesian_point == vacuum.PARK_POINT
+        assert board.last_cartesian_point[:2] == (198.,-200.) and board.last_cartesian_point[2] >= 65
         assert board.serial.events == [[(3,2500),(4,2500)],[(3,2500),(4,1500)],[(3,1500),(4,1500)]]
         assert not reserved
         return {"selected_square":"H7","no_suction_before_confirmation":True,
-                "vertical_cancel":True,"drop_mm":[198,-200,55],"park_mm":vacuum.PARK_POINT,
+                "vertical_cancel":True,"drop_mm":[198,-200,55],"final_mm":board.last_cartesian_point,
                 "legacy_occupied_fixed_slot_allowed":True,"physical_commands":0}
     finally:
         chess_transfer.Settings,manual_chess.ManualRobot=prev_store,prev_robot
@@ -1107,7 +1071,7 @@ def native_trial_checks():
             assert contact[2]==Store(control.ROOT).heights()[0]
             primary.invoke()
             assert wait(root,lambda:primary.cget("text")=="对准棋子" and not board.action_lock.locked(),10)
-            assert board.last_cartesian_point==vacuum.PARK_POINT
+            assert board.last_cartesian_point[:2]==(198.,-200.) and board.last_cartesian_point[2]>=65
         assert pump_packets()==[[(3,2500),(4,2500)],[(3,2500),(4,1500)],[(3,1500),(4,1500)]]*2
         return {"native_worker_callbacks":True,"actual_calibration":True,"mock_wire":True,
                 "contact":contact,"consecutive_transfers_without_storage_confirmation":2}
@@ -1167,11 +1131,10 @@ def pickupcontact_checks():
         save.invoke()
         assert Settings(folder).heights() == (15.25,21)
         assert legacy.read_text(encoding="utf-8") == previous
-        park=(70,120,50)
-        lift, land = transfer((276,48.3,15.25),(243,0,21),park)
+        lift, land = transfer((276,48.3,15.25),(243,0,21))
         assert lift == [("move",276,48.3,51),("move",276,48.3,15.25),("pick",),("move",276,48.3,51)]
         assert land[:3] == [("move",243,0,51),("move",243,0,21),("down",)]
-        tray_lift, _ = transfer((276,48.3,15.25),(175,-120,14),park,clearance_z=21)
+        tray_lift, _ = transfer((276,48.3,15.25),(175,-120,14),clearance_z=21)
         assert tray_lift[0][-1] == 51
         return {"legacy_contact_mm":16, "adjusted_contact_mm":15.5, "taught_contact_mm":15.25,
                 "place_mm":21, "clearance_mm":51, "lower_limit_blocked":True,
@@ -2376,13 +2339,18 @@ def photos_check():
     return tested
 
 
-try:
+def main():
     mode = os.environ.get("XQ_MODE", "wire")
     checks = {"projection":projection_checks,"speed":vision_speed_checks,"park":park_checks,"idle_pose":idle_pose_checks,"ready_probe":ready_probe_checks,"correction":correction_checks,"native_trial":native_trial_checks,"single_trial":single_trial_checks,"pulse_xy":pulse_xy_checks,"occlusion_transfer":occlusion_transfer_checks,"dark_replay":dark_replay_checks,"rim_light":rim_light_checks,"review_lighting":review_lighting_checks,"pickup_recovery":pickup_recovery_checks,"recovery_stage":recovery_stage_checks,"landing_samples":landing_samples_checks,"fixed_capture":fixed_capture_checks,"travel_preflight":travel_preflight_checks,"travel":travel_checks,"pickupcontact":pickupcontact_checks,"wire":wire_checks,"reset":reset_checks,"boardui":board_ui_checks,"compare":screenshot_comparison,"replay_accuracy":replay_colour_comparison,"nozzle":nozzle_checks,"openingpreview":opening_preview_checks,"arbitrary":arbitrary_checks,"typed":typed_checks,"flow":flow_checks,"photos":photos_check}
     checks["calibration"] = calibration_route_checks
     result = checks[mode]() if mode in checks else camera_check(mode in ("replay","screenshot"))
     print("QA " + json.dumps(result), flush=True)
-except BaseException:
-    print("ERROR " + json.dumps(traceback.format_exc()), flush=True)
-    os._exit(2)
-os._exit(0)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BaseException:
+        print("ERROR " + json.dumps(traceback.format_exc()), flush=True)
+        os._exit(2)
+    os._exit(0)

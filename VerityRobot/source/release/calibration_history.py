@@ -158,10 +158,60 @@ def install(namespace):
     store = CalibrationHistory(namespace["ROOT"], namespace["NINE_POINT"])
     old_window, old_save = cls.calcparam, cls.calcbuttoncmd
     old_arrived = cls.calibration_arrived
+    from robot.operation_log import Task, event
+
+    old_first, old_confirm, old_nudge = cls.do_first_point, cls.addparabuttoncmd, cls.nudge
+    old_reset = cls.stop_calc
+
+    def first(self):
+        previous = getattr(self, "_audit_calibration", None)
+        if previous:
+            previous.state("CANCELLED", result="重新开始校准")
+        task = self._audit_calibration = Task("九点校准", points=len(store.positions))
+        task.state("RUNNING")
+        with task.activate():
+            result = old_first(self)
+        if not self.action_lock.locked() and not self.point_ready:
+            task.state("CANCELLED", result="校准未启动")
+            self._audit_calibration = None
+        return result
+
+    def confirm(self):
+        task = getattr(self, "_audit_calibration", None)
+        if not task:
+            return old_confirm(self)
+        index = self.point_count
+        with task.activate():
+            event("calibration_confirm_requested", source="USER", status="REQUESTED", index=index + 1,
+                  pulses=self.last_engine_list)
+            result = old_confirm(self)
+            if self.point_count != index:
+                event("calibration_point_accepted", status="RECORDED", index=index + 1)
+            return result
+
+    def nudge(self, axis, change):
+        task = getattr(self, "_audit_calibration", None)
+        event("calibration_pulse_adjustment", source="USER", status="REQUESTED",
+              task_id=task.id if task else None, axis=axis, change_us=change, index=self.point_count + 1)
+        return old_nudge(self, axis, change)
+
+    def stop(self):
+        result = old_reset(self)
+        task = getattr(self, "_audit_calibration", None)
+        if task and not self.point_ready and not self.action_lock.locked():
+            task.state("CANCELLED", result="结束校准")
+            self._audit_calibration = None
+        return result
 
     def arrived(self, *args, **kwargs):
         was_ready = self.point_ready
         result = old_arrived(self, *args, **kwargs)
+        task = getattr(self, "_audit_calibration", None)
+        if task and self.point_ready:
+            with task.activate():
+                event("calibration_point_arrived", source="MOTION", status="ESTIMATED",
+                      index=self.point_count + 1, point=store.positions[self.point_count],
+                      pulses=self.last_engine_list)
         if not was_ready and self.point_ready and self.point_count == 0:
             atomic_text(store.directory / "calibration_session.txt", str(time_ns()))
         return result
@@ -201,7 +251,16 @@ def install(namespace):
             refresh()
 
     def save(self):
-        old_save(self)
+        task = getattr(self, "_audit_calibration", None)
+        try:
+            old_save(self)
+        except Exception as error:
+            if task:
+                task.state("FAILED", error=str(error))
+            raise
+        if task:
+            task.state("SUCCEEDED", result="已保存九点校准")
+            self._audit_calibration = None
         refresh_history(self)
 
     def restore(self):
@@ -222,3 +281,4 @@ def install(namespace):
     namespace["save_targets"] = archive_targets
     cls.calcparam, cls.calcbuttoncmd, cls.restore_calibration = open_window, save, restore
     cls.calibration_arrived = arrived
+    cls.do_first_point, cls.addparabuttoncmd, cls.nudge, cls.stop_calc = first, confirm, nudge, stop

@@ -10,7 +10,7 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
-from robot.operation_log import event as audit
+from robot.operation_log import context, event as audit, tracked, wire_command
 from robot import point_trims
 from robot import chess, manual_chess as manual
 from robot.board_mapping import BOARD_MAPPING_REQUIRED, BOARD_MOVED, logical_corners, same_pose, fit_board
@@ -30,7 +30,6 @@ from robot.snapshot_vision import (
     GRID_MARGIN, nearest_square, rectify, transform_points, STEP_X, STEP_Y, MAX_OFFSET_MM, find_disc, SQUARE_SIZE, WARP_SIZE,
 )
 from robot.colour_read import ColourReader, shell_points, colours
-from robot.vacuum_control import PARK_POINT
 
 
 def points(cells):
@@ -421,6 +420,10 @@ class PickupMissed(VisionUncertain):
 MAX_CAMERA_FRAME_AGE = 1.5
 
 
+class ReviewObstructed(VisionUncertain):
+    """Fresh evidence could not establish a visible board state."""
+
+
 def send_arm_command(arm, message, camera_problem, cancelled, report, *, motion=True, on_motion=None):
     if motion:
         if cancelled.is_set():
@@ -428,6 +431,7 @@ def send_arm_command(arm, message, camera_problem, cancelled, report, *, motion=
         problem = camera_problem()
         if problem:
             raise VisionUncertain(problem)
+    complete_transfer = message == "chess transfer"
     replies = Queue(maxsize=1)
     try:
         def receive():
@@ -444,13 +448,13 @@ def send_arm_command(arm, message, camera_problem, cancelled, report, *, motion=
                     return
             except (OSError,ValueError) as error:
                 replies.put(error)
-        arm.send_line(message + (" track" if motion else ""))
         if on_motion is not None:
             on_motion()
+        arm.send_line(wire_command(message + (" track" if motion else "")))
         Thread(target=receive,daemon=True).start()
-        deadline = monotonic() + 50
+        deadline = monotonic() + (90 if complete_transfer else 50)
         while monotonic() < deadline:
-            if motion:
+            if motion and not complete_transfer:
                 problem = camera_problem()
                 if problem:
                     raise VisionUncertain(problem)
@@ -462,7 +466,10 @@ def send_arm_command(arm, message, camera_problem, cancelled, report, *, motion=
                 continue
             if result is not None:
                 raise result
+            if motion and cancelled.is_set():
+                raise VisionUncertain("已停止机械臂动作。")
             return
+        audit("usb_service_timeout", status="FAILED", error="机械臂回执超时", command=message)
         raise VisionUncertain("机械臂回执超时。")
     except Exception:
         if motion:
@@ -969,10 +976,22 @@ class ConfirmedSession(PreviousSession):
         return vision.Snapshot(timestamp,raw,flat)
 
     def wait_snapshot(self, expected, *, landing=None, timeout=12, missed=None, relock=False):
+        audit("vision_review_started", status="RUNNING", target=item(landing) if landing else None)
+        try:
+            result = self._wait_snapshot(expected, landing=landing, timeout=timeout, missed=missed, relock=relock)
+        except Exception as error:
+            audit("vision_review_failed", status="FAILED", level="WARNING", error=str(error))
+            raise
+        audit("vision_result", status="VERIFIED", level="SUCCESS", pieces=flatten(expected))
+        return result
+
+    def _wait_snapshot(self, expected, *, landing=None, timeout=12, missed=None, relock=False):
         observed_after = monotonic()
         deadline = observed_after + timeout
         last = "等待清晰的新画面。"
         can_relock = relock
+        last_landing = None
+        mismatch = False
 
         def refresh_pose():
             nonlocal can_relock
@@ -1008,6 +1027,7 @@ class ConfirmedSession(PreviousSession):
                 if missed is not None and np.array_equal(states,board_colours(missed[0])):
                     raise PickupMissed(samples[-1],missed[1])
                 if not np.array_equal(states,target):
+                    mismatch = True
                     last = "棋子位置待核对：" + "、".join(
                         item((i%9,i//9)) for i in np.flatnonzero(states!=target)[:8])
                     refresh_pose()
@@ -1015,7 +1035,16 @@ class ConfirmedSession(PreviousSession):
                 centers, offsets = self.coordinates(samples[-1],expected,require=(landing,) if landing is not None else (),
                                                     samples=samples[:-1])
                 if landing is not None:
-                    delta = np.linalg.norm(offsets[landing])
+                    offset = tuple(map(float, offsets[landing]))
+                    delta = math.hypot(*offset)
+                    evidence = dict(square=item(landing), pixel=tuple(map(float, centers[landing][0])),
+                                    target_xy=tuple(self.board.xy[landing]), offset_xy_mm=offset,
+                                    error_mm=delta, limit_mm=LANDING_LIMIT_MM, passed=delta <= LANDING_LIMIT_MM,
+                                    frames=len(samples))
+                    if last_landing != evidence["passed"]:
+                        audit("landing_measurement", **evidence, status="VERIFIED" if evidence["passed"] else "REJECTED",
+                              level="SUCCESS" if evidence["passed"] else "WARNING")
+                    last_landing = evidence["passed"]
                     if delta > LANDING_LIMIT_MM:
                         raise VisionUncertain(f"{item(landing)} 落子偏差 {delta:.1f} mm，目标不超过 {LANDING_LIMIT_MM:g} mm。")
                 fresh = samples[-1]
@@ -1025,6 +1054,8 @@ class ConfirmedSession(PreviousSession):
                 raise
             except VisionUncertain as error:
                 last = str(error)
+        if not mismatch and last_landing is None:
+            raise ReviewObstructed(last)
         raise VisionUncertain(last)
 
     def command(self, arm, message, *, motion=False, on_motion=None):
@@ -1045,8 +1076,10 @@ class ConfirmedSession(PreviousSession):
             photos = self.stable_photos(baseline,logical=True)
             shot = photos[-1]
             states, clear, _ = self.physical_evidence(photos,board_colours(observed))
-            if not clear.all() or not np.array_equal(states,board_colours(observed)):
-                raise VisionUncertain("抓取前多帧盘面与已确认局面不符。")
+            expected = board_colours(observed)
+            indices = [square[1]*9+square[0] for square in required]
+            if not all(clear[i] and states[i]==expected[i] for i in indices):
+                raise VisionUncertain("取子格的棋子颜色或位置尚未确认。")
             try:
                 centers, offsets = self.coordinates(shot,observed,require=required,samples=photos[:-1])
             except VisionUncertain:
@@ -1101,12 +1134,18 @@ class ConfirmedSession(PreviousSession):
                 states, clear = board_evidence([row for row,_,_ in observations])
                 if clear[index] and states[index] == 0 and all(no_rim for _,no_rim,_ in observations):
                     return
-        raise VisionUncertain(f"{item(square)} 落子区未能确认安全，请移开遮挡并核对目标格。")
+        raise ReviewObstructed(f"{item(square)} 落子区未能确认安全，请移开遮挡并核对目标格。")
 
     def require_board(self):
         problem = self.board_store.issue(self.board)
         if problem:
             raise VisionUncertain(problem)
+        locked = self.board_store.load()
+        if locked is None or locked.identity() != self.board.identity():
+            raise VisionUncertain("锁定棋盘版本已变化，请重新核对点位。")
+        guard=getattr(self,"check_point_revision",None)
+        if guard is not None:
+            guard()
 
     def execute(self, state, baseline, first_stage, *, displaced=None):
         self.require_board()
@@ -1118,9 +1157,21 @@ class ConfirmedSession(PreviousSession):
         pick_z, place_z = self.board.heights
         trims = (point_trims.Store(self.board_store.root).load(self.board)
                  if any(p in point_trims.POINTS.values() for p in (a,b)) else {"points":{}})
-        target = point_trims.target(trims,self.board,b,self.board.xyz(b,place_z))
+        if trims["points"]:
+            def check_revision():
+                rows=point_trims.Store(self.board_store.root).read()["points"]
+                if any(rows.get(item(p))!=trims["points"].get(item(p)) for p in (a,b)):
+                    raise VisionUncertain("本次取放点的微调已变化，请重新规划。")
+            self.check_point_revision=check_revision
+        nominal_target = self.board.xyz(b,place_z)
+        target = point_trims.target(trims,self.board,b,nominal_target)
         capture = first_stage == "capture"
+        state["audit_task_id"] = context.get()[0]
+        audit("board_coordinates", source="VISION", start=item(a), destination=item(b),
+              nominal_target=nominal_target, target=target, trim_xyz=tuple(t-n for t,n in zip(target,nominal_target)))
         state["landing_xyz"] = target
+        state["landing_nominal_xyz"] = nominal_target
+        state["landing_trim_xyz"] = tuple(t-n for t,n in zip(target,nominal_target))
         state["mapping"] = self.board.identity()
         if capture:
             tray_side,index,tray_point = state["slot"]
@@ -1136,9 +1187,14 @@ class ConfirmedSession(PreviousSession):
             transfer_pending = True
             state["released_mover"] = False
             state["in_flight"] = True
-            record("取子指令已发送")
+            record("已保存本次取放坐标，准备执行取放和停靠", stage="pickup_requested")
 
         def record(event, **details):
+            stage = details.get("stage")
+            source = "VISION" if stage in ("empty_pick", "removed_from_board", "landing_verified") else "MOTION"
+            audit("chess_stage", message=event, source=source,
+                  status="VERIFIED" if source == "VISION" else None,
+                  level="SUCCESS" if source == "VISION" else "INFO", **details)
             state["step"] = event
             state.setdefault("events",[]).append(dict(time_ns=time_ns(),event=event, **details))
             self.settings.record(state)
@@ -1147,89 +1203,96 @@ class ConfirmedSession(PreviousSession):
             nonlocal transfer_pending,baseline
             label = item(source)
             attempts = state.setdefault("attempts",{}).setdefault(label,[])
-            if len(attempts) >= 3:
-                raise VisionUncertain(f"{label} 已达到安全重试上限，请检查吸嘴。")
-            lifted = origin.copy()
-            lifted.pop(source)
-            while len(attempts) < 3:
-                fresh = self.wait_snapshot(origin,timeout=10,relock=True)
+            while True:
+                self.check_running()
+                self.require_board()
+                fresh = self.snapshot(monotonic()+4)
+                if fresh is None:
+                    fresh = self.relock_board(origin,monotonic()+4)
+                if fresh is None:
+                    raise VisionUncertain("抓取前无法确认棋盘位置。")
                 baseline,centers,offsets = self.pickup_sample(fresh,origin,(source,))
                 self.emit("coordinates",centers)
                 commanded = point_trims.target(trims,self.board,source,centers[source][1])
-                if any(math.dist(commanded,old) < .35 for old in attempts):
-                    raise VisionUncertain(f"{label} 重新测得的吸点与失败坐标重合，请检查吸嘴对位。")
-                state.setdefault("pickup_xyz",{})[label] = commanded
-                route = (transfer(commanded,target,PARK_POINT) if landing is not None else
-                         transfer(commanded,tray_point,PARK_POINT,clearance_z=place_z,elevated_target=tray_side=="fixed"))
+                drop_point = target if landing is not None else tray_point
+                route = (transfer(commanded,drop_point) if landing is not None else
+                         transfer(commanded,drop_point,clearance_z=place_z,elevated_target=tray_side=="fixed"))
+                if landing is not None:
+                    self.wait_drop_clear(landing,baseline)
+                self.require_board()
                 self.command(arm,"chess prepare " + json.dumps(route,separators=(",",":"),allow_nan=False))
                 attempts.append(commanded)
+                state.setdefault("pickup_xyz",{})[label] = commanded
                 record(pick_label,square=label,piece=origin[source],pixel=tuple(map(float,centers[source][0])),
                        offset=offsets[source],
-                       xyz=commanded,attempt=len(attempts))
+                       base_xyz=centers[source][1],trim_xyz=tuple(v-u for v,u in zip(commanded,centers[source][1])),
+                       xyz=commanded,destination=item(landing) if landing else tray_name,
+                       destination_xyz=drop_point,attempt=len(attempts))
                 self.emit("step",(pick_label,origin))
-                self.command(arm,"chess step 0",motion=True,on_motion=begin_transfer)
-                record("控制器已结束取子动作，视觉确认中")
-                try:
-                    self.wait_snapshot(lifted,missed=(origin,source),timeout=7)
-                except PickupMissed:
-                    self.command(arm,"chess empty_pick")
-                    transfer_pending = False
-                    state["in_flight"] = False
-                    state["actual"] = flatten(origin)
-                    record("原格仍有棋子，已在高位撤离并释放吸嘴",square=label)
-                    continue
-                state["actual"] = flatten(lifted)
-                record("视觉确认棋子已离开原格",square=label)
-                break
-            else:
-                raise VisionUncertain(f"{label} 吸取连续失败，请核对吸嘴。")
-            if landing is not None:
-                state["step"] = "吸取后复核落点 " + item(landing)
-                self.settings.record(state)
-                self.emit("step",(state["step"],None))
-                self.wait_drop_clear(landing,baseline)
-            state["step"] = place_label
-            self.settings.record(state)
-            self.emit("step",(place_label,result if landing is None else None))
-            self.command(arm,"chess step 1",motion=True,on_motion=lambda:record("放置指令已发送"))
-            state["released_mover"] = landing is not None
-            transfer_pending = False
-            state["in_flight"] = False
-            record("控制器已结束放置动作，视觉确认中")
-            if landing is not None:
+                self.command(arm,"chess transfer",motion=True,on_motion=begin_transfer)
+                transfer_pending = False
+                state["in_flight"] = False
+                record("控制器已完成取放及停靠，开始复检棋盘", stage="transfer_parked")
+                self.emit("step",(place_label,None))
+                self.emit("nozzle",None)
                 self.emit("verify",None)
-            baseline = self.wait_snapshot(result,landing=landing,missed=(origin,source),relock=True)
+                try:
+                    baseline = self.wait_snapshot(result,landing=landing,missed=(origin,source),relock=True)
+                except PickupMissed as error:
+                    if not state.get("instruction"):
+                        self.verify_identities(error.shot,origin,required=source)
+                    state["actual"] = flatten(origin)
+                    record("停靠后确认棋子仍在原格，自动重试",stage="empty_pick",start=label,
+                           destination=item(landing) if landing else tray_name,piece=origin[source])
+                    self.emit("step",(f"{label} 棋子仍在原格，正在自动重试",origin))
+                else:
+                    break
             if not state.get("instruction"):
-                baseline = self.verify_identities(baseline,result)
+                baseline = self.verify_identities(baseline,result,required=landing)
+            state["released_mover"] = landing is not None
             state["actual"] = flatten(result)
             if landing is None:
+                self.recheck.clear()
+                self.notice(f"请确认棋子已进入{tray_name}、吸嘴已空，再继续。",action="resume")
+                self.wait_user()
                 state["capture_verified"] = True
-            record("视觉确认收纳完成" if landing is None else "视觉确认搬运完成")
+            audit("release_confirmation",source="VISION" if landing else "USER",
+                  square=item(landing) if landing else tray_name,physical_feedback=None,
+                  evidence="board_after_parking" if landing else "operator_tray_and_empty_nozzle",
+                  confirmed_board=state["actual"])
+            record("视觉确认被吃棋子已离开棋盘" if landing is None else "视觉确认搬运和落位通过",
+                   stage="removed_from_board" if landing is None else "landing_verified")
 
 
         try:
             if arm.connect_robot() != 0:
                 raise VisionUncertain("请在机械臂控制窗口开启下棋&抓取。")
-            arm.client.settimeout(50)
+            arm.client.settimeout(90)
             if capture:
-                run_pair(before,middle,b,"取走被吃棋子",f"放入{tray_name}")
+                run_pair(before,middle,b,"取走被吃棋子",f"已停靠，正在复检{tray_name}搬运结果")
                 if tray_side != "fixed":
                     self.settings.mark(tray_side,index,"occupied")
             pick_label = "吸取指定棋子" if state.get("instruction") else "吸取机器棋子"
-            run_pair(middle,final,a,pick_label,"放下棋子并撤离",b)
+            run_pair(middle,final,a,pick_label,"已停靠，正在复检落子",b)
             return baseline
-        except Exception:
+        except Exception as error:
+            audit("transfer_interrupted", status="PAUSED", trigger_module=__name__, reason=str(error),
+                  in_flight=transfer_pending, last_verified_board=state.get("actual"))
             self.emit("nozzle",None)
             if transfer_pending:
                 self.pause_arm(arm)
             raise
         finally:
+            self.check_point_revision=None
             arm.close()
 
     def wait_user(self):
+        audit("game_waiting_for_confirmation", status="PAUSED")
+        self.window.owner._audit_active_task = context.get()[0]
         while not self.recheck.wait(.1):
             self.check_running()
         self.recheck.clear()
+        audit("game_confirmation_received", status="RECOVERING")
         self.last_notice = None
 
     def recovery_view(self, state):
@@ -1274,14 +1337,15 @@ class ConfirmedSession(PreviousSession):
         matched = options[0]
         return matched,self.verify_identities(fresh,matched)
 
-    def verify_identities(self, fresh, matched):
+    def verify_identities(self, fresh, matched, *, required=None):
         try:
             typed, fresh = self.observations(fresh)
         except VisionUncertain:
             # The locked cells and three-frame colour/occupancy evidence matched.
             # An unreadable glyph alone cannot displace a historical identity.
             return fresh
-        if typed != matched and Counter(typed.values()) == Counter(matched.values()):
+        if ((required is not None and typed.get(required) != matched.get(required))
+                or (typed != matched and Counter(typed.values()) == Counter(matched.values()))):
             raise VisionUncertain("已识别到棋种位置变化：" + diagnostic(typed,matched))
         return fresh
 
@@ -1330,10 +1394,27 @@ class ConfirmedSession(PreviousSession):
                 self.wait_user()
 
     def recover(self, state, baseline=None):
+        from robot.operation_log import Task
+        owner_task = context.get()[0]
+        if owner_task and owner_task == state.get("audit_task_id"):
+            return self._recover(state, baseline)
+        task = Task("故障恢复", parent_task_id=state.get("audit_task_id") or owner_task,
+                    move=state.get("move"))
+        with task.activate():
+            task.state("RECOVERING")
+            try:
+                result = self._recover(state, baseline)
+            except Exception as error:
+                task.state("FAILED", error=str(error))
+                raise
+            task.state("SUCCEEDED", result="盘面复核完成")
+            return result
+
+    def _recover(self, state, baseline=None):
         before, middle, final = [unflatten(state[key]) for key in ("before", "middle", "final")]
         _, b = [tuple(p) for p in state["move"]]
         self.recheck.clear()
-        motion_stopped = state["step"].startswith(("吸取","取走","放下","放入"))
+        motion_stopped = state.get("in_flight",False) or state["step"].startswith(("吸取","取走","放下","放入"))
         if motion_stopped:
             guidance = ("请移开手并等机械臂停稳。若控制窗口显示已停止，先恢复动作；"
                         "若吸嘴起点未知，先建立安全位置。核对吸嘴和实物盘面后继续。")
@@ -1406,6 +1487,10 @@ class ConfirmedSession(PreviousSession):
                         self.settings.mark(slot[0],slot[1],"occupied")
                     if observed == final:
                         verified = self.wait_snapshot(final, landing=b, relock=True)
+                        verified = self.verify_identities(verified, final, required=b)
+                        state.setdefault("events", []).append(dict(time_ns=time_ns(),
+                            event="恢复后视觉确认搬运和落位通过", stage="landing_verified"))
+                        self.settings.record(state)
                         return verified
                     if motion_stopped or state.get("in_flight"):
                         self.notice("吃子已完成，确认吸嘴为空并准备好后，只续搬机器棋子。", action="resume")
@@ -1513,6 +1598,7 @@ class ConfirmedSession(PreviousSession):
                 self.window.owner.board_reference = None
             self.game.close()
 
+    @tracked("对弈搬运", lambda self, turn, baseline: dict(start=item(turn.black_move[0]), target=item(turn.black_move[1])))
     def play_machine(self,turn,baseline):
         self.emit("black", (turn.black_move, turn.red_position))
         before = vision.opening_positions(turn.red_position)
@@ -1538,12 +1624,15 @@ class ConfirmedSession(PreviousSession):
             baseline = self.execute(state, baseline, "capture" if turn.captures else "black")
         except (RuntimeError, ValueError, OSError) as error:
             self.check_running()
+            audit("chess_motion_error", status="FAILED", error=str(error))
+            audit("chess_recovery", status="RECOVERING")
             state["failure_reason"] = str(error)
             state["step"] += "：" + str(error)
             self.settings.record(state)
             baseline = self.recover(state, baseline)
         self.settings.archive_move(state)
         self.game.commit(turn)
+        audit("game_move_committed", status="COMMITTED", move=turn.black_move)
         self.piece_ids = state["expected_ids"]
         self.reader.commit_frame()
         self.checkpoint(actual,turn.winner)
@@ -1564,12 +1653,31 @@ class InstructionSession(ConfirmedSession):
     def observe_board(self, *, retry_uncertain=False):
         deadline = monotonic() + 10
         last = None
+        displaced = []
         while monotonic() < deadline:
             packet = self.safe_frame(deadline)
             if packet is None:
                 break
             timestamp,raw = packet
-            if raw.shape[:2] != tuple(self.board.shape) or not same_pose(locate_board(raw),self.board.shell):
+            if raw.shape[:2] != tuple(self.board.shape):
+                continue
+            shell = locate_board(raw)
+            cache = getattr(self.window.owner,"hover_pose_reference",None)
+            identity = self.board.identity()
+            if shell is not None and not same_pose(shell,self.board.shell):
+                self.window.owner.hover_pose_reference = None
+                if grid_matches(raw,logical_corners(shell,self.board.size)):
+                    if displaced and not same_pose(shell,displaced[-1]):
+                        displaced.clear()
+                    displaced.append(shell)
+                    if len(displaced)>=3:
+                        self.board_store.mark_moved(self.board)
+                        raise VisionUncertain(BOARD_MOVED)
+                continue
+            if shell is not None:
+                displaced.clear()
+            if shell is None and not (retry_uncertain and cache and cache[0]==identity
+                    and cache[1] is self.window.feed and cache[2].verify(raw)):
                 continue
             self.colour_points = shell_points(self.grid_corners)
             self.view = GridBoardView(self.grid_corners)
@@ -1578,11 +1686,15 @@ class InstructionSession(ConfirmedSession):
             try:
                 photos = self.stable_photos(initial)
                 states,clear,_ = self.physical_evidence(photos,None)
-                if not clear.all():
-                    unclear = "、".join(item((i%9,i//9)) for i in np.flatnonzero(~clear)[:8])
+                unknown=np.flatnonzero(~clear)
+                if retry_uncertain:
+                    idx=self.hover_square[1]*9+self.hover_square[0]
+                    unknown=[] if clear[idx] else [idx]
+                if len(unknown):
+                    unclear = "、".join(item((i%9,i//9)) for i in unknown[:8])
                     raise VisionUncertain("请核对这些格的棋子或遮挡："+unclear)
                 occupied = {(i%9,i//9): ("P" if state==1 else "p")
-                            for i,state in enumerate(states) if state}
+                            for i,state in enumerate(states) if state and clear[i]}
                 fresh = self.fresh_after(photos)
             except VisionUncertain as error:
                 self.check_running()
@@ -1594,9 +1706,12 @@ class InstructionSession(ConfirmedSession):
             self.view = positioned_view(self.grid_corners,fresh.rectified,occupied)
             self.tracker = SessionPoseTracker(fresh.raw,self.view,occupied)
             self.window.owner.board_reference = self.view
+            if retry_uncertain and shell is not None:
+                self.window.owner.hover_pose_reference = (identity,self.window.feed,self.tracker)
             return fresh,occupied
         raise VisionUncertain(last or "无法核对棋盘位置，请保持棋盘原位并让四角完整入镜。")
 
+    @tracked("手动搬运", lambda self, source, target: dict(start=item(source), target=item(target)))
     def run(self, source, target):
         if self.board is None:
             raise VisionUncertain(BOARD_MAPPING_REQUIRED)
@@ -1644,6 +1759,7 @@ class InstructionSession(ConfirmedSession):
             return accepted
 
     def retest(self, square, xy, task_id=None):
+        self.hover_square = square
         self.hover_id = task_id or uuid4().hex
         self.require_board()
         arm = manual.ManualRobot()
@@ -1684,6 +1800,8 @@ class InstructionSession(ConfirmedSession):
             self.fresh_after([baseline])
             self.command(arm,"chess verify "+" ".join(map(str,xy))+" id="+self.hover_id+group,motion=True)
             owner.hover_completed=True
+            audit("hover_motion_completed",task_id=self.hover_id,square=item(square),target=xy,
+                  motion="controller_flow_ended",position="estimated",vision="pre_move_verified",physical_position="unverified")
         finally:
             arm.close()
             if self.window.owner.board_reference is self.view:

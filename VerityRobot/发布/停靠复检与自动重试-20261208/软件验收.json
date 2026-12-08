@@ -1,0 +1,47 @@
+{
+  "game": [
+    "capture_once_and_same_pick_retried_until_success",
+    "uncertain_or_unexpected_board_does_not_retry",
+    "camera_does_not_interrupt_started_transfer_and_stop_is_honoured",
+    "G6_rotation",
+    "G6_same_cell_shift",
+    "G6_lighting",
+    "identity_swap_detected",
+    "one_frame_misclassification",
+    "occlusion_and_clear",
+    "drop_requires_unique_identity",
+    "capture_preserves_mover_identity",
+    "rotated_lit_shifted_rims_to_rotated_robot_axes",
+    "no_commit_on_expected_end"
+  ],
+  "fixed_capture": {
+    "captured_drop_mm": [
+      198.0,
+      -200.0,
+      55.0
+    ],
+    "ordinary_destination_is_board": true,
+    "capture_and_mover_use_distinct_routes": true,
+    "pickup_and_grid_landing_share_preflight_sample": true,
+    "physical_commands": 0
+  },
+  "parking_preflight_rejects_before_motion": true,
+  "controller": {
+    "pick": [
+      144.375,
+      48.611111111111114,
+      21.33333333333333
+    ],
+    "drop": [
+      210.0,
+      48.611111111111114,
+      21.33333333333333
+    ],
+    "park": [
+      70.0,
+      120.0,
+      55.0
+    ],
+    "simulated_reports": 31
+  }
+}

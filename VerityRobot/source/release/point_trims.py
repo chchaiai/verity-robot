@@ -110,6 +110,8 @@ class Store:
                 raise ValueError("此点已被其他窗口修改，请重新选择。")
             doc["points"][label]=row
             self.write(doc)
+            if self.read() != doc:
+                raise OSError("微调配置写后校验失败。")
 
     def restore(self,expected,doc):
         validate(doc)
@@ -189,7 +191,10 @@ def open_panel(panel):
         if old["calibrated_at"] and not current(old,board,POINTS[key]) and active.get() and not clear:
             if not messagebox.askyesno("基础标定变化","是否已在新标定下复测并确认这些补偿仍有效？",parent=win):
                 return
-        if not messagebox.askyesno("确认单点修改",f"{key}  保存补偿 {d} mm？",parent=win):
+        nominal=board.xyz(POINTS[key],board.heights[0])
+        applied=d if active.get() and not clear else (0.,0.,0.)
+        final=tuple(round(a+b,3) for a,b in zip(nominal,applied))
+        if not messagebox.askyesno("确认单点修改",f"{key} 基础 XYZ {nominal} mm，保存补偿 {d} mm，最终取子 XYZ {final} mm。保存？",parent=win):
             return
         row=dict(old,delta_xyz=list(d),enabled=bool(active.get()) and not clear)
         # Merely disabling a stale record must not revalidate its old offsets.
@@ -208,8 +213,12 @@ def open_panel(panel):
             raise ValueError("候选 Z 超出悬停复测范围。")
         if messagebox.askyesno("悬停复测",f"移开 {key} 棋子。测试位置 XYZ 为 "
                                f"{xyz[0]+dx:.2f}, {xyz[1]+dy:.2f}, {hover:.2f} mm。开始移动？",parent=win):
+            expected=doc["points"][key]
+            def check_revision():
+                if store.read()["points"][key]!=expected:
+                    raise ValueError("该点配置已变化，请重新打开复测。")
             panel.action(retest=(POINTS[key],(xyz[0]+dx,xyz[1]+dy,hover),
-                                 lambda msg:status.set(msg or "悬停动作结束，请实测吸盘中心。") if win.winfo_exists() else None))
+                                 lambda msg:status.set(msg or "悬停动作结束，请实测吸盘中心。") if win.winfo_exists() else None,check_revision))
     def export():
         path=filedialog.asksaveasfilename(parent=win,defaultextension=".json",initialfile=FILENAME)
         if path:

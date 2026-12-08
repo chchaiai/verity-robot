@@ -1,0 +1,16 @@
+[
+  {
+    "tk_scaling": 1.333,
+    "button_visible": true,
+    "persisted_entries_visible": 7,
+    "close_and_reopen": true,
+    "controller_visible": true
+  },
+  {
+    "tk_scaling": 2.0,
+    "button_visible": true,
+    "persisted_entries_visible": 9,
+    "close_and_reopen": true,
+    "controller_visible": true
+  }
+]

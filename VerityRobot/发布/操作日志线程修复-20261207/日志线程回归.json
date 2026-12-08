@@ -1,0 +1,9 @@
+{
+  "old_failure_reproduced": true,
+  "sparse_events": 3,
+  "empty_exit": true,
+  "exit_with_one": true,
+  "batch_boundary": 256,
+  "burst_events": 6500,
+  "physical_io": false
+}

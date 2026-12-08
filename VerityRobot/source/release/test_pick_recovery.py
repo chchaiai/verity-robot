@@ -2,6 +2,8 @@
 import json
 from types import SimpleNamespace as NS
 from contextlib import contextmanager
+from io import BytesIO
+from threading import Event
 
 class Recorder:
     def __init__(self, side_effect=None, return_value=None):
@@ -38,46 +40,73 @@ def check():
     session.board = NS(heights=(10.,12.),xyz=lambda p,z:(20.,30.,z),identity=lambda:"locked")
     session.require_board = Recorder()
     session.settings = NS(record=Recorder(),mark=Recorder())
-    session.notice = session.wait_user = session.emit = session.wait_drop_clear = Recorder()
+    session.notice = session.emit = session.wait_drop_clear = Recorder()
+    session.wait_user = Recorder()
     session.command = Recorder(side_effect=lambda a,m,**k:k.get("on_motion",lambda:None)())
     session.pause_arm = Recorder()
     frame = NS(raw=np.zeros((12,12,3),np.uint8),rectified=None)
+    frame.rectified=np.zeros((500,500,3),np.uint8)
+    session.view=NS(points={G7:(100,100),E6:(200,200)})
     session.observations = lambda f: (_ for _ in ()).throw(game.VisionUncertain("glyph"))
     checks = []
-    def perform(repeated=False):
-        state = dict(move=(G7,E6),before=game.flatten(before),middle=game.flatten(middle),
-                     final=game.flatten(final),slot=("fixed",0,(60.,80.,12.)))
-        samples = iter([31.,32.,32. if repeated else 33.])
-        def sample(f,layout,required):
-            p = required[0]
-            x = next(samples)
-            return f,{p:((3.,4.),(x,22.,10.),True)},{p:(x-31.,1.)}
-        session.pickup_sample = sample
-        failed = False
-        def read(layout,*,missed=None,**kwargs):
-            nonlocal failed
-            if missed and missed[1]==G7 and G7 not in layout and E6 not in layout and not failed:
-                failed=True
-                raise game.PickupMissed(frame,G7)
-            return frame
-        session.wait_snapshot = read
+    session.recheck = Event()
+    session.check_running = Recorder()
+    session.snapshot = lambda deadline:frame
+    session.pickup_sample = lambda f,layout,required: (f,{required[0]:((3.,4.),(31.,22.,10.),True)},
+                                                       {required[0]:(0.,1.)})
+    state = dict(move=(G7,E6),before=game.flatten(before),middle=game.flatten(middle),
+                 final=game.flatten(final),slot=("fixed",0,(60.,80.,12.)))
+    reviewed = []
+    def review(layout, *, missed, landing, **_):
+        commands = [call[1] for call in session.command.calls]
+        assert commands[-1] == "chess transfer" and not state["in_flight"]
+        reviewed.append(landing)
+        if landing and reviewed.count(landing) <= 4:
+            assert missed == (middle,G7)
+            raise game.PickupMissed(frame,G7)
+        return frame
+
+    session.wait_snapshot = review
+    session.wait_user.calls.clear()
+    with fake_arm():
+        assert session.execute(state,frame,"capture") is frame
+    commands = [call[1] for call in session.command.calls]
+    assert len(commands) == 12 and commands[1::2] == ["chess transfer"] * 6
+    assert len(set(commands[2::2])) == 1
+    assert reviewed == [None,E6,E6,E6,E6,E6]
+    assert len(session.wait_user.calls) == 2 and not session.pause_arm.calls
+    assert state["capture_verified"] and state["actual"] == game.flatten(final)
+    assert state["events"][-1]["stage"] == "landing_verified"
+    checks.append("capture_once_and_same_pick_retried_until_success")
+
+    for error in (game.ReviewObstructed("camera"),game.VisionUncertain("unexpected layout")):
+        state = dict(move=(G7,E6),before=game.flatten(middle),middle=game.flatten(middle),
+                     final=game.flatten(final),slot=None)
+        session.wait_snapshot = Recorder(side_effect=error)
         session.command.calls.clear()
         with fake_arm():
-            try:
-                session.execute(state,frame,"capture")
-            except game.VisionUncertain as err:
-                assert repeated and "重合" in str(err)
-            else:
-                assert not repeated and state["actual"]==game.flatten(final)
-        calls=[call[1] for call in session.command.calls]
-        assert state["capture_verified"] and len(state["attempts"]["E6"])==1
-        assert calls.count("chess empty_pick")==1
-        assert calls.count("chess step 1")==(1 if repeated else 2)
-        assert len(state["attempts"]["G7"])==(1 if repeated else 2)
-        if repeated: assert state["actual"]==game.flatten(middle)
-    perform()
-    perform(True)
-    checks += ["partial_capture_new_center","repeated_center_blocked"]
+            try: session.execute(state,frame,"black")
+            except type(error): pass
+            else: raise AssertionError("uncertain result committed")
+        assert len(session.command.calls) == 2 and not state["in_flight"]
+        assert not state.get("actual") and not session.pause_arm.calls
+    checks.append("uncertain_or_unexpected_board_does_not_retry")
+
+    camera = Recorder(side_effect=lambda: "camera lost" if len(camera.calls)>1 else "")
+    wire = NS(responses=BytesIO(b"done\n"),send_line=Recorder())
+    cancelled = Event()
+    game.send_arm_command(wire,"chess transfer",camera,cancelled,Recorder())
+    assert len(camera.calls) == len(wire.send_line.calls) == 1
+    wire.responses=BytesIO(b"done\n")
+    camera.calls.clear()
+    try:
+        game.send_arm_command(wire,"chess transfer",camera,cancelled,Recorder(),on_motion=cancelled.set)
+    except game.VisionUncertain:
+        assert wire.send_line.calls[-1] == ("pause",)
+    else:
+        raise AssertionError("stop ignored")
+    checks.append("camera_does_not_interrupt_started_transfer_and_stop_is_honoured")
+
     states=game.board_colours(middle)
     session.stable_photos=lambda *a,**kw:[frame]*3
     session.physical_evidence=lambda *a:(states.copy(),np.ones(90,bool),[None]*3)

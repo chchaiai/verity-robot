@@ -45,7 +45,7 @@ def check(root):
             def serve():
                 with server,server.makefile("rb") as incoming:
                     for line in incoming:
-                        m=line.decode().strip();commands.append(m)
+                        m=line.decode().strip().partition(" @audit=")[0];commands.append(m)
                         if m=="pause":
                             a.pause();continue
                         try:
@@ -95,7 +95,7 @@ def check(root):
     try:
         for i in range(20):
             obstructed=i==1
-            panel.action((None,False,False,{}),retest=((0,5),(130.+i%3,10.,32.),ready))
+            panel.action((None,False,False,{}),retest=((0,5+i%3),(130.+i%3,10.+19*(i%3),32.),ready))
             workers[-1].join(2)
             assert not workers[-1].is_alive() and a.control.owner is None and a.control.state=="IDLE"
             assert not a.pending and not a.action_lock.locked()

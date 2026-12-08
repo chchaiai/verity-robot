@@ -59,56 +59,106 @@ NEUTRAL = packet(1500, 1500)
 RESET_SENT = "泵阀重置指令已发送（P3、P4 均为 1500 µs）。"
 
 
+def vacuum_transition(controller, state, reason, command=None):
+    from robot.operation_log import event, context
+    control = getattr(controller, "control", None)
+    previous = getattr(controller, "vacuum_state", "VACUUM_OFF")
+    controller.vacuum_state = state
+    task = getattr(control, "task", None) or context.get()[0] or getattr(controller, "_vacuum_task", None)
+    event("vacuum_transition", task_id=task, module=__name__, reason=reason,
+          before=previous, vacuum_state=state, arm_state=getattr(control, "state", None),
+          command=command.decode("ascii").strip() if command else None,
+          physical_feedback=None, piece_confirmation="unknown")
+    return task
+
+
 def grip(controller, profile):
     profile = validate(profile, require_grip=True)
     with controller.wire_lock:
-        controller._vacuum_revision=getattr(controller,"_vacuum_revision",0)+1
         controller.require_motion()
+        if getattr(controller, "_vacuum_output", None) is not None:
+            raise RuntimeError("吸嘴状态待核对。")
+        cmd = packet(profile["grip_p3"], profile["grip_p4"])
+        controller._vacuum_task = vacuum_transition(controller, "VACUUM_STARTING", "pickup", cmd)
         controller._vacuum_output = controller.serial
-        controller.write_pwm(packet(profile["grip_p3"], profile["grip_p4"]))
+        try:
+            controller._authorized_air_packet = cmd
+            controller.write_pwm(cmd)
+            from robot.operation_log import event
+            event("vacuum_command_written",task_id=getattr(controller.control,"task",None),
+                  command=cmd.decode("ascii"),usb_write="complete",board_ack="unavailable",
+                  physical_attachment="unverified",piece_follow="unverified",release_confirmation="unverified")
+        except Exception:
+            vacuum_transition(controller, "VACUUM_ERROR", "pickup_write_failed")
+            raise
+        finally:
+            controller._authorized_air_packet = None
     controller.motion_wait(PICKUP_DWELL_SECONDS)
-
-
-def release(controller, profile):
     with controller.wire_lock:
-        controller._vacuum_revision=getattr(controller,"_vacuum_revision",0)+1
         controller.require_motion()
+        vacuum_transition(controller, "VACUUM_HOLDING", "hold_command_active_no_sensor")
+
+
+def release(controller, profile, *, reason="planned_placement"):
+    with controller.wire_lock:
+        controller.require_motion()
+        cmd = packet(profile["release_p3"], profile["release_p4"])
+        vacuum_transition(controller, "VACUUM_RELEASING", reason, cmd)
         controller._vacuum_output = controller.serial
-        controller.write_pwm(packet(profile["release_p3"], profile["release_p4"]))
+        try:
+            controller._authorized_air_packet = cmd
+            controller.write_pwm(cmd)
+            from robot.operation_log import event
+            event("vacuum_command_written",task_id=getattr(controller.control,"task",None),
+                  command=cmd.decode("ascii"),usb_write="complete",board_ack="unavailable",
+                  physical_attachment="unverified",piece_follow="unverified",release_confirmation="unverified")
+            revision = controller._vacuum_revision
+        except Exception:
+            vacuum_transition(controller, "VACUUM_ERROR", "release_write_failed")
+            raise
+        finally:
+            controller._authorized_air_packet = None
     controller.motion_wait(.35)
     with controller.wire_lock:
         controller.require_motion()
-        reset_outputs(controller)
+        if revision != controller._vacuum_revision:
+            raise RuntimeError("泵阀状态已改变，请现场核对。")
+        reset_outputs(controller, reason=reason)
 
 
-def reset_outputs(controller, *, pending_only=False):
+def reset_outputs(controller, *, reason="operator_reset", pending_only=False):
     """Send the neutral pump states on the selected connection even after an arm stop."""
     with controller.wire_lock:
         pending = getattr(controller, "_vacuum_output", None)
         if pending_only and pending is None:
             return
+        control = getattr(controller, "control", None)
+        if control is not None and control.fault is not None and (pending_only or not controller.link_ready):
+            raise RuntimeError("通信异常后，请先检查 USB，再现场核对并手动重置泵阀。")
         controller._vacuum_revision=getattr(controller,"_vacuum_revision",0)+1
         port = controller.serial
         if not controller.connecting or not port.isOpen() or (pending_only and pending is not port):
             raise RuntimeError("泵阀重置指令未送达，请检查控制板连接和泵阀状态。")
         controller._vacuum_output = port
+        vacuum_transition(controller, "VACUUM_RELEASING", reason, NEUTRAL)
         data = NEUTRAL + b"\n"
         try:
             if port.write(data) != len(data):
                 raise OSError("泵阀重置指令写入不完整")
         except OSError as error:
+            vacuum_transition(controller, "VACUUM_ERROR", "neutral_write_failed")
             controller.fail_link(error)
             raise RuntimeError("泵阀重置指令发送失败，请检查控制板连接和泵阀状态。") from error
         controller._vacuum_output = None
+        vacuum_transition(controller, "VACUUM_OFF", reason)
         from robot.operation_log import event
-        event("pump_reset_written",command=data.decode("ascii"),bytes_written=len(data),physical_feedback=None)
+        event("pump_reset_written",module=__name__,reason=reason,task_id=getattr(control,"task",None) or getattr(controller,"_vacuum_task",None),command=data.decode("ascii"),bytes_written=len(data),physical_feedback=None,status="WRITTEN")
 
 
-def stop_outputs(controller):
-    try:
-        reset_outputs(controller, pending_only=True)
-    except RuntimeError as error:
-        controller.ui_events.put((str(error), None, None))
+def mark_interrupted(controller):
+    with controller.wire_lock:
+        if getattr(controller, "_vacuum_output", None) is not None:
+            vacuum_transition(controller, "VACUUM_ERROR", "interrupted_verify_piece_and_outputs")
 
 
 def open_settings(controller, root):
@@ -183,9 +233,9 @@ def open_settings(controller, root):
                             return
                         controller.motion_wait(.1)
                 if not cancelled.is_set():
-                    release(controller, profile)
+                    release(controller, profile, reason="settings_trial")
             finally:
-                stop_outputs(controller)
+                mark_interrupted(controller)
 
         def finish(_):
             if top.winfo_exists() and not resetting and not cancelled.is_set():
@@ -214,9 +264,14 @@ def open_settings(controller, root):
             else:
                 status.set("请先结束下棋和抓取，再重置泵阀。")
             return
-        if close and not controller.connecting and getattr(controller, "_vacuum_output", None) is None:
+        if close:
             top.destroy()
             return
+        if getattr(controller, "_vacuum_output", None) is not None:
+            from tkinter import messagebox
+            if not messagebox.askyesno("手动复位泵阀", "请确认棋子已有支撑或吸嘴为空，再复位泵阀。",
+                                       default=messagebox.NO, parent=top):
+                return
         resetting = True
         close_after_reset = close
         status.set("正在重置泵阀…")
@@ -234,7 +289,7 @@ def open_settings(controller, root):
 
         def write():
             try:
-                reset_outputs(controller)
+                reset_outputs(controller, reason="operator_reset")
             except RuntimeError as error:
                 message = str(error)
                 controller.ui_events.put((message, finished, message))
@@ -269,8 +324,7 @@ def open_settings(controller, root):
     top.bind("<Escape>", lambda _: reset(close=True))
 
 
-START_POSE_MESSAGE = ("吸嘴起点未知。请先在机械臂控制窗口建立已知坐标，"
-                      "再点「一键停靠」。")
+START_POSE_MESSAGE = "吸嘴起点未知。请先在机械臂控制窗口建立已知坐标。"
 PARK_POINT = (70., 120., 55.)
 TRAVEL_EXTRA_MM = 5.0
 TRAVEL_STEP_MM = 35.0
@@ -300,12 +354,12 @@ def parking_route(start, board_top):
             + cartesian_leg(above_park, PARK_POINT, VERTICAL_STEP_MM))
 
 
-def segmented_transfer(stages, start, *, observe_landing=False):
+def segmented_transfer(stages, start):
     """Build Cartesian legs before the controller converts them to joint targets."""
     if start is None or len(start) != 3 or not all(isfinite(q) for q in start):
         raise ValueError(START_POSE_MESSAGE)
-    level = max(start[2], PICK_TRAVEL_MIN_Z_MM, max(max(stage[0][3], stage[-2 if i % 2 else -1][3])
-                              for i,stage in enumerate(stages)) + TRAVEL_EXTRA_MM)
+    level = max(start[2], PICK_TRAVEL_MIN_Z_MM,
+                max(max(stage[0][3], stage[3][3]) for stage in stages) + TRAVEL_EXTRA_MM)
     point = tuple(start)
 
     def leg(end, stride):
@@ -315,7 +369,7 @@ def segmented_transfer(stages, start, *, observe_landing=False):
         return moves
 
     expanded = []
-    for index, stage in enumerate(stages):
+    for stage in stages:
         contact = tuple(stage[1][1:])
         x, y, z = contact
         if z >= level:
@@ -325,16 +379,23 @@ def segmented_transfer(stages, start, *, observe_landing=False):
         route += leg(contact, VERTICAL_STEP_MM)
         route.append(tuple(stage[2]))
         route += leg((x, y, level), VERTICAL_STEP_MM)
-        if observe_landing and index == len(stages) - 2:
-            # Keep suction on while clearing the camera's view of the board.
-            park_x, park_y = stages[index+1][-1][1:3]
-            route += leg((park_x,park_y,level),TRAVEL_STEP_MM)
-        if index % 2:
-            park = tuple(stage[-1][1:])
-            route += leg((*park[:2], level), TRAVEL_STEP_MM)
-            route += leg(park, VERTICAL_STEP_MM)
         expanded.append(route)
     return expanded
+
+
+def inspection_points(current, other):
+    """Try the direct line first, then short lateral moves at the same height."""
+    x, y, z = current
+    dx, dy = other[0] - x, other[1] - y
+    span = dist(current[:2], other[:2])
+    ux, uy = (dx / span, dy / span) if span > .001 else (1., 0.)
+    clearance = 45.
+    if span >= 2 * clearance:
+        yield x + clearance * ux, y + clearance * uy, z
+    # Try the side farther from the arm base first and validate both travel legs.
+    sides = [(x - clearance * uy, y + clearance * ux, z),
+             (x + clearance * uy, y - clearance * ux, z)]
+    yield from sorted(sides, key=lambda p: p[0]**2 + p[1]**2, reverse=True)
 
 
 def prepare_capture_trial(controller, root, square):
@@ -359,7 +420,7 @@ def prepare_capture_trial(controller, root, square):
                 if board is None or store.issue(board):
                     raise ValueError("试吸前请重新核对锁定点位。")
                 source = point_trims.target(trims,board,square,source)
-        path = transfer(source, FIXED_STORAGE, PARK_POINT,
+        path = transfer(source, FIXED_STORAGE,
                         clearance_z=max(place_z, load_piece_top_z(Path(root))), elevated_target=True)
     finally:
         arm.close()
@@ -546,22 +607,32 @@ def request_park(controller):
         controller.show_status("对局正在与机械臂通信，当前动作结束后再停靠。")
         return
 
+    from robot.operation_log import Task, wire_command
+    task = Task("机械臂归位")
+    task.state("QUEUED")
     controller._park_requested = True
     controller.show_status("正在停靠…")
 
     def run():
+        with task.activate():
+            task.state("RUNNING")
+            park_worker()
+
+    def park_worker():
         try:
             address = listener.getsockname()
             host = "127.0.0.1" if address[0] == "0.0.0.0" else address[0]
             with socket.create_connection((host, address[1]), timeout=3) as peer:
                 peer.settimeout(45)
-                peer.sendall(b"chess park\n")
+                peer.sendall((wire_command("chess park")+"\n").encode("ascii"))
                 with peer.makefile("rb") as response:
                     reply = response.readline(4096).decode("utf-8").strip()
             if reply != "done":
                 raise RuntimeError(reply.removeprefix("error:").strip() or "未收到停靠回执，请检查机械臂状态。")
             text = "停靠完成，可以开始或继续对局。"
+            task.state("SUCCEEDED", result="控制流程结束", position_confidence="estimated")
         except (OSError, ValueError, RuntimeError) as error:
+            task.state("FAILED", error=str(error))
             text = f"停靠未完成。{error}"
         finally:
             controller._park_requested = False
@@ -585,9 +656,9 @@ def install_checked_plan(namespace, cls, execute):
         for steps in stages:
             planner(steps, self.resolve_pose, limits, centers)
 
-    def prepare_segmented_transfer(self, stages, *, observe_landing=False):
+    def prepare_segmented_transfer(self, stages):
         validate_routes(self, stages)
-        expanded = segmented_transfer(stages,self.last_cartesian_point,observe_landing=observe_landing)
+        expanded = segmented_transfer(stages,self.last_cartesian_point)
         validate_routes(self, expanded)
         return expanded
 
@@ -647,8 +718,8 @@ def install_checked_plan(namespace, cls, execute):
             servo_points = []
             for square, (x, y) in zip(SQUARES, points):
                 try:
-                    routes = transfer((x, y, pick), (x, y, place), PARK_POINT)
-                    validate_routes(self, segmented_transfer(routes,PARK_POINT,observe_landing=True))
+                    routes = transfer((x, y, pick), (x, y, place))
+                    validate_routes(self, segmented_transfer(routes,PARK_POINT))
                     servo_points.append(dict(square=square_label(square),xy=[x,y],
                                             pick=list(self.resolve_pose((x,y,pick))[1]),
                                             place=list(self.resolve_pose((x,y,place))[1])))
@@ -768,13 +839,9 @@ def install_checked_plan(namespace, cls, execute):
                 if (path is None or path["peer"] is not self.connection or path["index"] != 1
                         or self.motion_pending() or self.last_cartesian_point != path["position"]
                         or len(path["stages"]) != 2):
-                    raise ValueError("空吸恢复前无法确认高位停靠状态。")
+                    raise ValueError("空吸恢复前无法确认吸嘴当前位置。")
                 self.require_motion()
-                reset_outputs(self,pending_only=True)
-                if path["timer"] is not None:
-                    path["timer"].cancel()
-                self._chess_path = None
-            return
+                raise ValueError("请先现场确认吸嘴为空并手动复位。")
         if operation == "prepare":
             discard_previous_plan(self)
             if getattr(self, "_chess_path", None) is not None or self.current_calibration_position() is None:
@@ -787,17 +854,112 @@ def install_checked_plan(namespace, cls, execute):
             for index, steps in enumerate(stages):
                 kinds = tuple(step[0] for step in steps)
                 expected = ("move", "move", "pick", "move") if index % 2 == 0 else (
-                    "move", "move", "down", "move", "move")
+                    "move", "move", "down", "move")
                 if kinds != expected:
                     raise ValueError("象棋搬运步骤格式不正确。")
             start = self.last_cartesian_point
-            stages = prepare_segmented_transfer(self,stages,observe_landing=True)
+            stages = prepare_segmented_transfer(self,stages)
             profile = validate(load(namespace["ROOT"]), require_grip=True)
             with self.wire_lock:
                 self.require_motion()
+                self._chess_review = None
                 self._chess_path = dict(stages=stages, index=0, peer=self.connection,
-                                        profile=profile, timer=None, position=start)
+                                        profile=profile, timer=None, position=start, viewed=False,
+                                        audit_task=self.control.task)
             return
+        if operation in ("review_hold", "review_resume") and not tail:
+            with self.wire_lock:
+                path = getattr(self, "_chess_path", None)
+                if (not path or path["peer"] is not self.connection or not path["viewed"]
+                        or path["index"] % 2 != 1 or self.motion_pending()
+                        or self.last_cartesian_point != path["position"]
+                        or self._vacuum_output is not self.serial
+                        or self.vacuum_state != "VACUUM_HOLDING"):
+                    raise ValueError("复核位置或吸嘴输出已变化。")
+                path["review_hold"] = operation == "review_hold"
+                if path["timer"] is not None:
+                    path["timer"].cancel()
+                    path["timer"] = None
+                vacuum_transition(self, self.vacuum_state, operation)
+            return
+        if operation in ("view","carry") and tail in ("", "track"):
+            with self.wire_lock:
+                path = getattr(self, "_chess_path", None)
+                carrying = path is not None
+                current = self.last_cartesian_point
+                if carrying:
+                    index = path["index"]
+                    if (index % 2 != 1 or path["viewed"] or path["peer"] is not self.connection
+                            or current != path["position"] or self._vacuum_output is not self.serial):
+                        raise ValueError("取子复核位置已失效。")
+                    placement = path["stages"][index]
+                    other = tuple(placement[-1][1:])
+                else:
+                    receipt = getattr(self, "_chess_review", None)
+                    if (receipt is None or receipt[:3] != (self.connection, self.control.generation, current)
+                            or self._vacuum_output is not None):
+                        raise ValueError("落子复核位置已失效。")
+                    other = receipt[3]
+            if operation == "carry":
+                if not carrying or self.vacuum_state != "VACUUM_HOLDING":
+                    raise ValueError("缺少正在吸取的棋子搬运计划。")
+                above_target = ("move", *other[:2], current[2])
+                split = placement.index(above_target)+1 if current[:2]!=other[:2] else 0
+                route,remaining = placement[:split],placement[split:]
+                if any(step[0] != "move" or step[3] != current[2] for step in route):
+                    raise ValueError("横移路径未保持搬运高度。")
+            else:
+                for point in inspection_points(current,other):
+                    route = cartesian_leg(current,point,TRAVEL_STEP_MM)
+                    if carrying:
+                        # Replace the original horizontal approach. Keep descent, release and lift.
+                        above_target = (*other[:2], current[2])
+                        approach_end = placement.index(("move", *above_target)) + 1 if current[:2] != other[:2] else 0
+                        remaining = cartesian_leg(point,above_target,TRAVEL_STEP_MM) + placement[approach_end:]
+                    try:
+                        validate_routes(self,[route,remaining] if carrying else [route])
+                    except (ValueError, RuntimeError):
+                        continue
+                    break
+                else:
+                    raise ValueError("附近没有通过校验的高位复核路径。")
+            with self.wire_lock:
+                self.require_motion()
+                if carrying:
+                    if self._chess_path is not path:
+                        raise ValueError("取子期间已停止。")
+                    path["viewed"] = True
+                else:
+                    self._chess_review = None
+            self._chess_tracking = self.connection if tail == "track" else None
+            try:
+                execute(self,route)
+                while self.motion_pending():
+                    self.motion_wait(.05)
+                with self.wire_lock:
+                    self.require_motion()
+                    if carrying:
+                        path["position"] = self.last_cartesian_point
+                        path["stages"][index] = remaining
+            except Exception:
+                self.pause()
+                raise
+            finally:
+                self._chess_tracking = None
+            return
+        if operation == "transfer" and tail in ("", "track"):
+            from robot.chess_board import load_piece_top_z
+
+            path = getattr(self, "_chess_path", None)
+            if (path is None or path["peer"] is not self.connection or path["index"] != 0
+                    or len(path["stages"]) != 2 or self.last_cartesian_point != path["position"]):
+                raise ValueError("缺少本次已校验的取放路径。")
+            end = tuple(path["stages"][-1][-1][1:])
+            validate_routes(self, [parking_route(end, load_piece_top_z(Path(namespace["ROOT"])))])
+            suffix = " track" if tail else ""
+            run(self, "chess step 0" + suffix)
+            run(self, "chess step 1" + suffix)
+            return park_nozzle(self)
         if operation != "step":
             raise ValueError("未知象棋动作。")
         index_text, _, option = tail.partition(" ")
@@ -806,11 +968,12 @@ def install_checked_plan(namespace, cls, execute):
 
         with self.wire_lock:
             path = getattr(self, "_chess_path", None)
-            if path is None or path["peer"] is not self.connection or str(path["index"]) != index_text:
+            if path is None or path["peer"] is not self.connection or path.get("review_hold") or str(path["index"]) != index_text:
                 raise ValueError("象棋动作重复、超时或连接已变化，请重新核对盘面。")
             if self.last_cartesian_point != path["position"]:
                 raise ValueError("吸嘴起点已变化，请重新核对盘面。")
             index = path["index"]
+            origin = path["position"]
             path["index"] += 1
             if path["timer"] is not None:
                 path["timer"].cancel()
@@ -827,14 +990,19 @@ def install_checked_plan(namespace, cls, execute):
                 if index % 2 == 0:
                     def timeout():
                         with self.wire_lock:
-                            if getattr(self, "_chess_path", None) is path and path["index"] == index + 1:
-                                self.pause()
+                            if getattr(self, "_chess_path", None) is path and path["index"] == index + 1 and path["timer"] is timer:
+                                with scope(path.get("audit_task")):
+                                    audit("motion_timeout", level="ERROR", status="FAILED", error="等待放置超时")
+                                    self.pause()
                     timer = Timer(35, timeout)
                     timer.daemon = True
                     path["timer"] = timer
                     timer.start()
                 elif path["index"] == len(path["stages"]):
                     self._chess_path = None
+                    self._chess_review = (self.connection, self.control.generation, path["position"], origin)
+                if index % 2:
+                    path["viewed"] = False
         except Exception:
             self.pause()
             raise
@@ -889,6 +1057,7 @@ def install(namespace):
     root = namespace["ROOT"]
     from threading import get_ident
     from robot.arm_control import Control
+    from robot.operation_log import Task, context, event as audit, interaction, scope, take_wire_context
     if cls.__dict__.get("_control_installed"):
         return
     old_setup = cls.setup_flow
@@ -906,11 +1075,22 @@ def install(namespace):
         return old_service(self)
 
     old_start, old_write = cls._start_action, cls.write_pwm
+    old_wait = cls.motion_wait
+
+    def current_point(self):
+        return self.control.current
+
+    def set_current_point(self, point):
+        # The frozen controller uses this attribute for planning and clears it on raw moves.
+        self.control.current = tuple(point) if point is not None else None
 
     def setup(self, *args, **kwargs):
+        self.vacuum_state = "VACUUM_OFF"
         self.control = Control(self, root, namespace["LOG"])
         result=old_setup(self, *args, **kwargs)
         from robot.operation_log import attach
+        from robot.operation_log import attach_hid_log
+        attach_hid_log()
         if getattr(self,"root",None) is not None:
             attach(self.root)
         return result
@@ -919,10 +1099,18 @@ def install(namespace):
         try:
             self.control.lease.claim()
         except (RuntimeError, OSError) as error:
+            audit('usb_connection', status='FAILED', error=str(error))
             self.show_status(str(error))
             return
         try:
-            return old_open(self, *args, **kwargs)
+            was_connected = self.connecting
+            result = old_open(self, *args, **kwargs)
+            if not was_connected and self.connecting:
+                self.cancel_motion.set()
+                self.control.stop("new_connection")
+            audit("usb_connection", status="CONNECTED" if self.connecting else "FAILED",
+                  device=str(getattr(self.serial, "port", None)))
+            return result
         finally:
             if not self.connecting and not self.serial.isOpen():
                 self.control.lease.close()
@@ -937,36 +1125,87 @@ def install(namespace):
             state = "CALIBRATING"
         elif "停靠" in title:
             state = "PARKING"
-        return old_start(self,title,lambda:self.control.run(state,title,worker),complete,require_ready)
+        user = interaction.get()
+        cal = getattr(self, "_audit_calibration", None)
+        generation = self.control.generation
+        def guarded_work():
+            if generation != self.control.generation:
+                raise RuntimeError("停止前排队的任务已失效。")
+            return worker()
+        def run():
+            token = interaction.set(user)
+            try:
+                if cal:
+                    with cal.activate():
+                        return self.control.run(state, title, guarded_work)
+                return self.control.run(state, title, guarded_work)
+            finally:
+                interaction.reset(token)
+        return old_start(self,title,run,complete,require_ready)
 
     def write_pwm(self, data):
         if self.control.owner != get_ident():
             raise RuntimeError("控制指令缺少当前运动任务。")
         with self.wire_lock:
             self.require_motion()
-            if self.control.start is None and self.control.confidence == "unknown":
+            control = self.control
+            if control.current is None and control.confidence == "unknown":
                 raise ValueError("请先实测并确认吸嘴参考位置。")
             if b"#003P" in data or b"#004P" in data:
+                if getattr(self, "_authorized_air_packet", None) != data:
+                    raise ValueError("泵阀写入需要吸放阶段授权。")
                 from robot.operation_log import event
                 self._vacuum_revision=getattr(self,"_vacuum_revision",0)+1
                 event("pump_command",task_id=self.control.task,command=data.decode("ascii","replace"),physical_feedback=None)
-            wait = old_write(self, data)
-            import re
-            for axis, pulse in re.findall(rb"#(\d{3})P(\d+)", data):
-                if int(axis) < 3:
-                    self.control.pulses[int(axis)] = int(pulse)
-                    self.control.confidence = "estimated"
-            self.control.progress += 1
-            self.control.target = getattr(self, "_nozzle_request", None)
-            self.control.event(self.control.state,"sent",save=True)
+            _, commands = namespace["parse_pwm"](data)
+            axes = [(axis, pulse) for axis, pulse, _ in commands if axis < 3]
+            control.sending(data, getattr(self, "_nozzle_request", None), axes)
+            audit("servo_command", source="MOTION", status="REQUESTED", command=data.decode("ascii"),
+                  axes=axes, timings_ms=[(axis, ms) for axis, _, ms in commands],
+                  stage=getattr(self, "_audit_stage", None))
+            try:
+                wait = old_write(self, data)
+            except Exception as error:
+                audit("usb_command_failed", status="FAILED", error=str(error), command=data.decode("ascii"))
+                if control.pending is not None:
+                    control.pending = None
+                    control.current = self.last_cartesian_point = self._pulse_xyz_anchor = None
+                    control.confidence, control.source = "unknown", "command_failed"
+                    self.pause()
+                raise
+            control.sent(axes)
             return wait
 
+    def motion_wait(self, seconds):
+        old_wait(self, seconds)
+        with self.wire_lock:
+            pending = self.control.pending
+            if pending is not None and pending[1] is None and not self.motion_pending():
+                self.require_motion()
+                self.control.settled_position(None, pending[0])
+
     def fail_link(self, error):
-        self.control.stop()
-        self.last_cartesian_point = self._pulse_xyz_anchor = None
-        self.control.event("ERROR","link_failure",str(error))
-        self._stopped_reference = None
-        return old_fail(self,error)
+        self.cancel_motion.set()
+        with self.wire_lock:
+            control = self.control
+            first_failure = control.fault is None
+            if first_failure and getattr(self, "_vacuum_output", None) is not None:
+                vacuum_transition(self, "VACUUM_ERROR", "usb_link_failure")
+            if first_failure:
+                control.fault = str(error)
+            result = old_fail(self,error)
+            audit("usb_link_failure", status="FAILED", error=str(error), task_id=control.task or getattr(self,"_interrupted_task",None))
+            self._pulse_xyz_anchor = self._stopped_reference = None
+            self._hover_receipt = self._hover_verified = self._hover_challenge = None
+            path = getattr(self, "_chess_path", None)
+            self._chess_path = None
+            if path and path["timer"] is not None:
+                path["timer"].cancel()
+            if first_failure:
+                control.stop("transport_fault")
+            transition = "link_failure" if first_failure else "link_fault_followup"
+            control.event("ERROR", transition, str(error), save=True)
+            return result
 
     old_calibration_path = namespace["calibration_path"]
     old_plan = cls.execute_plan
@@ -1047,7 +1286,7 @@ def install(namespace):
             return old_plan(self, operations, **options)
         finally:
             try:
-                stop_outputs(self)
+                mark_interrupted(self)
             finally:
                 self._vacuum_profile = None
 
@@ -1059,7 +1298,20 @@ def install(namespace):
 
     def down(self):
         profile = getattr(self, "_vacuum_profile", None)
-        return release(self, profile if profile is not None else load(root))
+        if profile is None:
+            raise ValueError("放子需要已核对的搬运计划。")
+        return release(self, profile)
+
+    old_resolve = cls.resolve_pose
+    def resolve_pose(self, point, *args, **kwargs):
+        try:
+            result = old_resolve(self, point, *args, **kwargs)
+        except (ValueError, RuntimeError) as error:
+            audit("pose_rejected", status="FAILED", xyz=point, error=str(error))
+            raise
+        if context.get()[0]:
+            audit("pose_resolved", level="DEBUG", xyz=point, joint_angles=result[0], pulses=result[1])
+        return result
 
     def send_pose(self, pose, duration=None, point=None):
         current = self.last_cartesian_point
@@ -1070,11 +1322,20 @@ def install(namespace):
                 floor = None
             if floor is not None and min(current[2], point[2]) < floor:
                 raise ValueError("吸嘴在低位。先原地抬高，再横移，最后原地下降。")
+        audit("pose_started", status="RUNNING", task_id=self.control.task, start=current, target=point, pose=pose,
+              requested_duration_ms=duration, stage=getattr(self,"_audit_stage",None),
+              position_confidence=self.control.confidence)
         self._nozzle_request = tuple(point) if point is not None else None
+        generation = self.control.generation
         try:
             result = old_send_pose(self, pose, duration, point=point)
-            if point is not None:
-                self._pulse_xyz_anchor = tuple(point)
+            with self.wire_lock:
+                self.require_motion()
+                if generation != self.control.generation:
+                    raise RuntimeError("动作期间机械臂位置参考已失效。")
+                if point is not None:
+                    self._pulse_xyz_anchor = tuple(point)
+                    self.control.settled_position(tuple(point), generation)
             return result
         finally:
             self._nozzle_request = self._nozzle_in_flight = None
@@ -1110,7 +1371,9 @@ def install(namespace):
                     text = f"吸嘴脉冲估算  X {x:.1f}   Y {y:.1f}   Z {z:.1f} mm"
         else:
             x, y, z = point
-            text = f"吸嘴目标  X {x:.1f}   Y {y:.1f}   Z {z:.1f} mm"
+            basis = "吸嘴目标" if active is not None else (
+                "吸嘴实测参考" if self.control.confidence == "operator" else "吸嘴估计位置")
+            text = f"{basis}  X {x:.1f}   Y {y:.1f}   Z {z:.1f} mm"
             if active is not None:
                 text += " · 运动中"
         label.configure(text=text, width=0)
@@ -1130,15 +1393,34 @@ def install(namespace):
     sendmsg.__defaults__ = old_send.__defaults__
 
     def stop(self):
+        self.cancel_motion.set()
+        task = self.control.task or (getattr(self, "_chess_path", None) or {}).get("audit_task") or context.get()[0]
+        if task:
+            self._interrupted_task = task
+        with scope(task or context.get()[0], context.get()[1]):
+            audit("motion_stop", source="SYSTEM", status="PAUSED")
+            cal = getattr(self, "_audit_calibration", None)
+            if cal:
+                cal.state("CANCELLED", result="校准中断")
+                self._audit_calibration = None
+            return stop_internal(self)
+
+    def stop_internal(self):
         with self.wire_lock:
-            self.control.stop()
-            self._stopped_reference = None
             port = self.serial
+            control = self.control
+            if control.stop_port is port:
+                return
+            control.stop_port = port
+            self._stopped_reference = None
             known = None
-            if (not self.action_lock.locked() and not self.motion_pending()
+            if (control.fault is None and not self.action_lock.locked() and not self.motion_pending()
                     and getattr(self, "_nozzle_in_flight", None) is None
                     and getattr(self, "_vacuum_output", None) is None):
                 known = self.current_calibration_position()
+            if control.fault is None:
+                control.stop()
+            self._pulse_xyz_anchor = None
             try:
                 path = getattr(self, "_chess_path", None)
                 self._chess_path = None
@@ -1146,12 +1428,11 @@ def install(namespace):
                     path["timer"].cancel()
                 result = old_stop(self)
                 if known and self.serial is port and self.connecting and self.link_ready and port.isOpen():
-                    self.last_cartesian_point, pulses = known
-                    self.last_engine_list = list(pulses)
-                    self._stopped_reference = (port, tuple(known[0]), tuple(pulses))
+                    self._stopped_reference = (port, tuple(known[0]), tuple(known[1]))
                 return result
             finally:
-                stop_outputs(self)
+                if control.fault is None:
+                    mark_interrupted(self)
 
     def disconnect(self):
         self._resume_requested = False
@@ -1159,15 +1440,28 @@ def install(namespace):
         self._pulse_xyz_key = None
         self._pulse_xyz_estimate = None
         if not self.action_lock.locked() and not self.motion_pending() and not self.stop_pending.is_set():
-            stop_outputs(self)
+            mark_interrupted(self)
         try:
             return old_disconnect(self)
         finally:
             if not self.serial.isOpen():
                 self.control.closed()
+                audit("usb_disconnected", status="DISCONNECTED")
                 self._stopped_reference = None
 
     def resume_motion(self):
+        task = Task("故障恢复", parent_task_id=getattr(self, "_interrupted_task", None))
+        with task.activate():
+            task.state("RECOVERING")
+            result = resume_internal(self)
+            if isinstance(result,str):
+                task.state("FAILED",error=result)
+                return None
+            task.state("SUCCEEDED" if result else "CANCELLED",
+                       result="现场确认并建立位置参考" if result else "未建立新位置参考")
+            return result
+
+    def resume_internal(self):
         def ready():
             return (self.serial is port and self.connecting and self.link_ready and port.isOpen()
                     and not self.motion_pending() and not self.stop_pending.is_set()
@@ -1205,8 +1499,8 @@ def install(namespace):
                 enforce_limits(load_limits(Path(root)),enumerate(pulses))
                 self.control.event("STOPPED","operator_confirmed_stationary")
                 self.control.event("RECOVERING","checking_reference")
-                self.control.safe = dict(point=list(point), reference_pulses=list(pulses))
-                self.control.confidence = "operator"
+                pulse_source = "last_command" if reference and reference[0] is port else "model"
+                self.control.confirm_reference(point, pulses, pulse_source)
                 self.control.event("RECOVERING","operator_confirmed_reference",save=True)
                 self.last_cartesian_point = self._pulse_xyz_anchor = tuple(point)
                 self.last_engine_list = list(pulses)
@@ -1215,10 +1509,12 @@ def install(namespace):
                 self.control.event("IDLE","recovered")
         except (OSError, RuntimeError, ValueError) as error:
             self.show_status(str(error))
-            return
+            return str(error)
         finally:
             self.action_lock.release()
         self.show_status("已记录实测位置。请核对棋盘后继续。")
+        self._interrupted_task = None
+        return True
 
     def poll(self):
         run = getattr(self, "runbutton", None)
@@ -1235,6 +1531,9 @@ def install(namespace):
             button.pack(side="left")
             park = ttk.Button(tools, text="一键停靠", command=lambda: request_park(self))
             park.pack(side="left", padx=(6, 0))
+            from robot.operation_log import show_in_controller
+            logs = ttk.Button(group, text="操作日志", command=lambda: show_in_controller(self.root))
+            logs.pack(after=tools, pady=(0, 3))
             self._vacuum_settings_button, self._park_button = button, park
             # The original frame height clipped the status after adding the controls.
             group.pack_propagate(True)
@@ -1243,10 +1542,6 @@ def install(namespace):
             label.configure(justify="left")
             label.pack_configure(fill="x", padx=6, pady=(4, 4))
             group.bind("<Configure>", lambda event: label.configure(wraplength=max(100, event.width - 12)), add="+")
-        console=getattr(self,"rectext1",None)
-        if console is not None and console.winfo_exists():
-            from robot.operation_log import show_in_controller
-            show_in_controller(console)
         return old_poll(self)
 
     cls.execute_plan, cls.suckup, cls.suckdown = execute_plan, pick, down
@@ -1256,23 +1551,52 @@ def install(namespace):
     cls.locatebuttoncmd = locate_menu
     cls.chesslocatebuttoncmd = locate_chess
     cls.send_pose, cls.update_link_label = send_pose, update_link_label
+    cls.resolve_pose = resolve_pose
     namespace["calibration_path"] = calibration_path
     install_checked_plan(namespace, cls, old_plan)
     checked = cls.do_command
     def dispatch(self, message):
+        base, marker, header = message.rpartition(" @audit=")
+        if marker and base.startswith("chess "):
+            _, metadata = take_wire_context("@audit=" + header + " " + base)
+            if metadata[0]:
+                with scope(*metadata):
+                    return dispatch_internal(self, base)
+        return dispatch_internal(self, message)
+
+    def dispatch_internal(self, message):
         operation_fields = message.split()
         if operation_fields[:2] not in (["chess","hover_status"],["chess","hover_confirm"],
                                        ["chess","verify"],["chess","hover_clear"]):
             self._hover_receipt=None
         operation = operation_fields[:2]
+        if operation != ["chess", "view"]:
+            self._chess_review = None
         label = " ".join(operation)
         state = {"chess park":"PARKING","chess validate":"LOCATING","chess verify":"LOCATING",
                  "chess hover_clear":"LOCATING","chess recovery_check":"RECOVERING"}.get(label, "EXECUTING")
         request=next((v[3:] for v in operation_fields if v.startswith("id=")),None) if label in ("chess verify","chess hover_clear") else None
-        return self.control.run(state,label,lambda:checked(self,message),task_id=request)
+        def work():
+            previous = getattr(self, "_audit_stage", None)
+            self._audit_stage = ("取棋与安全抬升" if operation_fields[2:3] == ["0"] else
+                                 "搬运、放置与安全抬升") if label == "chess step" else label
+            try:
+                result = checked(self, message)
+                audit("control_reply", source="COMMUNICATION", status="FLOW_ENDED",
+                      operation=label)
+                return result
+            except Exception as error:
+                audit("control_reply", source="COMMUNICATION", status="FAILED",
+                      operation=label, error=str(error))
+                raise
+            finally:
+                self._audit_stage = previous
+        return self.control.run(state,label,work,task_id=request)
     cls.do_command = dispatch
+    cls.last_cartesian_point = property(current_point, set_current_point)
     cls.setup_flow, cls.serialopen, cls.fail_link = setup, serialopen, fail_link
     cls.start_service = start_service
     cls._start_action, cls.write_pwm = start_action, write_pwm
+    cls.motion_wait = motion_wait
     install_calibration_history(namespace)
     cls._control_installed = True

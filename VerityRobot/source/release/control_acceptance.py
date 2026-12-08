@@ -154,8 +154,8 @@ def check():
     results["reconnect_needs_reference"]=True
     arm._vacuum_output=arm.serial
     arm._send_stop()
-    assert arm.cancel_motion.is_set() and arm._vacuum_output is None
-    results["stop_resets_pump"]=True
+    assert arm.cancel_motion.is_set() and arm._vacuum_output is arm.serial
+    results["stop_preserves_pump_command"]=True
     import subprocess,sys
     env=dict(os.environ,XQ_MODE="lease",XQ_RESULT=str(root.parent.parent/"lease.json"))
     child=subprocess.run([sys.executable],env=env,timeout=60)

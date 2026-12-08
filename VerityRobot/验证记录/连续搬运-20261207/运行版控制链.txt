@@ -1,0 +1,1754 @@
+['struct', 'pyimod01_archive', 'pyimod02_importers', 'pyimod03_ctypes', 'pyimod04_pywin32', 'pyiboot01_bootstrap', 'pyi_rth_inspect', 'pyi_rth_pkgutil', 'pyi_rth_pkgres', 'pyi_rth_mplconfig', 'pyi_rth_setuptools', 'pyi_rth_multiprocessing', 'pyi_rth__tkinter', 'main', 'PYZ-00.pyz']
+robot.window_robot
+<module> ('marshal', '_m', 'exec', 'loads', 'globals', 'robot.vacuum_control', 'install', '_install_vacuum')
+<module> ('__doc__', 'serial', 'serial.tools.list_ports', 'threading', 'tkinter', 'tk', 'messagebox', 'ttk', 'time', 'json', 'numpy', 'np', 'math', 'ceil', 'isfinite', 'sqrt', 'pathlib', 'Path', 'yaml', 'robot.usb_hid', 'HidPort', 'device_paths', 'parse_pwm', 'robot.pulse_limits', 'AXES', 'MIN_PULSE_US', 'MAX_PULSE_US', 'PulseLimitError', 'enforce_limits', 'load_limits', 'save_limits', 'validate_range', 'robot.runtime_flow', 'MotionStopped', 'RuntimeFlow', 'robot.calibration_points', 'PulseSurface', 'atomic_text', 'load_targets', 'save_targets', 'validate_targets', 'robot.motion_plan', 'prepare_plan', 'robot.calibration_travel', 'calibration_path', 'robot.chess_board', 'LOCATOR_GAP_MM', 'LOCATOR_LIFT_MM', 'MIN_PIECE_TOP_Z', 'locator_midpoints', 'save_piece_top_z', 'robot.robot_ik', 'inverse_kinematics', 'robot', 'ROOT', 'LOG', 'ROBOT_PARAMS', 'PER_ANGLE_TIME', 'INIT_ENGINE', 'ENGINE_NUM', 'NINE_POINT', 'Z_JOG_STEP_MM', 'Z_JOG_MIN_Z_MM', 'RobotSerialPortWindow', '__name__', 'assistant')
+RobotSerialPortWindow ('__name__', '__module__', '__qualname__', '__init__', 'window', 'edit_pulse_limits', 'close', 'calcparam', 'close_paramwindow', 'stop_calc', 'reset_points', 'testninebuttoncmd', 'test_single_point', 'current_calibration_position', 'approve_initial_approach', 'run_retest', 'calibration_nominal', 'retest_sequence', 'execute_calibration_sequence', 'do_first_point', 'move_to_calibration_point', 'calibration_arrived', 'do_next_point', 'addparabuttoncmd', 'calcbuttoncmd', 'load_fit', 'restore_calibration', 'nudge', 'addbutton0cmd', 'addbutton1cmd', 'addbutton2cmd', 'reducebutton0cmd', 'reducebutton1cmd', 'reducebutton2cmd', 'baudrateselectcmd', 'serialselectcmd', 'refresh_connection_controls', 'search', 'update', 'on_ports', 'serialopen', 'serialclose', 'openbuttoncmd', 'locatebuttoncmd', 'close_locatewindow', 'customlocatebuttoncmd', 'chesslocatebuttoncmd', 'locate_chess_board', 'gobanglocatebuttoncmd', 'a4locatebuttoncmd', 'location', 'fetchlocatebuttoncmd', 'locate_pick_point', 'save_pick_point', 'runbuttoncmd', 'update_link_label', 'adjust_z', 'save_current_piece_top_z', 'sendbuttoncmd', 'suckup', 'suckdown', 'angle2engine', 'nominal_pose', 'resolve_pose', 'send_pose', 'robotrun', 'robotrun_angle', 'execute_plan', 'do_command', 'write_pwm', 'INIT_ENGINE', 'sendmsg', '__classcell__')
+__init__ ('parent', 'root', 'setup_flow', 'serial', 'Serial', 'uart', 'device', 'baudrate', 'encoding', 'connecting', 'port_choices', 'refresh_job', 'refresh_pending', 'hid_error', 'thread_open_flag', 'load_fit', 'last_angle_list', 'last_engine_list', 'PER_ANGLE_TIME', 'per_angle_time', 'window_flag_bit', 'window')
+window ('root', 'parent', 'tk', 'Toplevel', 'Tk', 'title', 'geometry', 'protocol', 'close', 'Frame', 'face', 'config', 'propagate', 'pack', 'Text', 'rectext1', 'Scrollbar', 'recscrollbar1', 'set', 'DISABLED', 'yview', 'LEFT', 'BOTH', 'Y', 'ttk', 'Label', 'z_readout', 'Button', 'z_down', 'z_up', 'save_current_piece_top_z', 'save_piece_top_button', 'sendtext', 'sendscrollbar', 'rectext', 'recscrollbar', 'Combobox', 'serialselect', 'bind', 'serialselectcmd', 'baudrateselect', 'baudrateselectcmd', 'current', 'calbitselect', 'databitselect', 'stopbitselect', 'openbuttoncmd', 'openbutton', 'check_usb', 'locatebuttoncmd', 'locatebutton', 'runbuttoncmd', 'runbutton', 'request_pause', 'resume_motion', 'link_detail', 'link_label', 'sendbuttoncmd', 'sendbutton', 'calcparam', 'calcparambutton', 'edit_pulse_limits', 'load_limits', 'Path', 'ROOT', 'PulseLimitError', 'show_status', 'str', 'surface', 'update', 'after', 'poll_flow', 'poll_job', 'mainloop')
+<lambda> ('adjust_z', 'Z_JOG_STEP_MM')
+<lambda> ('adjust_z', 'Z_JOG_STEP_MM')
+edit_pulse_limits ('service', 'action_lock', 'locked', 'show_status', 'Path', 'ROOT', 'load_limits', 'PulseLimitError', 'len', 'AXES', 'str', 'tk', 'Toplevel', 'root', 'title', 'transient', 'resizable', 'ttk', 'Frame', 'grid', 'Label', 'MIN_PULSE_US', 'MAX_PULSE_US', 'enumerate', 'zip', 'Entry', 'insert', 'append', 'StringVar', 'Button', 'destroy', 'pack', 'bind', 'grab_set', 'after_idle', 'focus_set')
+save ('set', 'zip', 'AXES', 'int', 'get', 'strip', 'ValueError', 'MIN_PULSE_US', 'MAX_PULSE_US', 'append', 'validate_range', 'PulseLimitError', 'str', 'focus_set', 'selection_range', 'tk', 'END', 'service', 'action_lock', 'acquire', 'save_limits', 'OSError', 'release', 'destroy', 'join', 'show_status')
+<genexpr> ()
+<lambda> ('destroy',)
+<lambda> ()
+close ('thread_open_flag', 'serialclose', 'refresh_job', 'poll_job', 'root', 'after_cancel', 'window_flag_bit', 'value', 'destroy')
+calcparam ('calcparambutton', 'service', 'action_lock', 'locked', 'show_status', 'point_ready', 'serial', 'isOpen', 'tk', 'messagebox', 'showerror', 'root', 'Toplevel', 'face', 'paramwindow', 'title', 'geometry', 'protocol', 'close_paramwindow', 'point_count', 'Button', 'do_first_point', 'grid', 'reducebutton0cmd', 'addbutton0cmd', 'reducebutton1cmd', 'addbutton1cmd', 'reducebutton2cmd', 'addbutton2cmd', 'addparabuttoncmd', 'testninebuttoncmd', 'ttk', 'Frame', 'Label', 'pack', 'Combobox', 'tuple', 'range', 'retest_choice', 'current', 'test_single_point', 'stop_calc', 'reset_points', 'restore_calibration')
+close_paramwindow ('stop_calc', 'paramwindow', 'destroy', 'calcparambutton')
+stop_calc ('action_lock', 'locked', 'service', 'request_pause', 'point_ready', 'reset_points', 'show_status')
+reset_points ('point_count', 'np', 'zeros', 'len', 'NINE_POINT', 'engine_real')
+testninebuttoncmd ('run_retest', 'range', 'len', 'NINE_POINT')
+test_single_point ('int', 'retest_choice', 'get', 'run_retest')
+current_calibration_position ('wire_lock', 'last_cartesian_point', 'tuple', 'last_engine_list')
+approve_initial_approach ('current_calibration_position', 'require_motion', 'RuntimeError', 'show_status', 'str', 'service', 'action_lock', 'locked', 'messagebox', 'askyesno', 'NO', 'paramwindow', 'tk', 'Toplevel', 'title', 'transient', 'resizable', 'ttk', 'Frame', 'grid', 'Label', 'Button', 'destroy', 'bind', 'grab_set', 'focus_set', 'wait_window')
+choose ('destroy',)
+<lambda> ()
+<lambda> ()
+<lambda> ('destroy',)
+run_retest ('point_ready', 'show_status', 'approve_initial_approach', 'tuple', 'run_motion')
+run ('load_targets', 'Path', 'ROOT', 'NINE_POINT', 'OSError', 'ValueError', 'retest_sequence', 'execute_calibration_sequence')
+<lambda> ('show_status',)
+calibration_nominal ('nominal_pose', 'ValueError')
+retest_sequence ('current_calibration_position', 'tuple', 'NINE_POINT', 'calibration_nominal', 'calibration_path', 'extend')
+<genexpr> ()
+execute_calibration_sequence ('load_limits', 'Path', 'ROOT', 'enforce_limits', 'enumerate', 'pose', 'PulseLimitError', 'phase', 'point', 'ui_events', 'put', 'LOG', 'info', 'send_pose', 'motion_wait')
+do_first_point ('approve_initial_approach', 'run_motion', 'calibration_arrived', 'reset_points', 'point_ready')
+<lambda> ('move_to_calibration_point',)
+move_to_calibration_point ('tuple', 'NINE_POINT', 'resolve_pose', 'calibration_path', 'current_calibration_position', 'calibration_nominal', 'execute_calibration_sequence')
+<listcomp> ()
+calibration_arrived ('cancel_motion', 'is_set', 'point_count', 'point_ready', 'show_status')
+do_next_point ('point_count', 'run_motion', 'calibration_arrived', 'point_ready')
+<lambda> ('move_to_calibration_point',)
+addparabuttoncmd ('point_ready', 'connecting', 'action_lock', 'locked', 'show_status', 'point_count', 'wire_lock', 'require_motion', 'RuntimeError', 'str', 'list', 'last_engine_list', 'any', 'tuple', 'NINE_POINT', 'last_cartesian_point', 'len', 'do_next_point', 'engine_real', 'calcbuttoncmd', 'OSError', 'ValueError', 'LOG', 'exception', 'tk', 'messagebox', 'showinfo', 'paramwindow')
+<genexpr> ()
+calcbuttoncmd ('load_limits', 'Path', 'ROOT', 'range', 'len', 'NINE_POINT', 'enforce_limits', 'enumerate', 'save_targets', 'load_fit')
+<listcomp> ('validate_targets', 'engine_real')
+<listcomp> ('int',)
+load_fit ('load_targets', 'Path', 'ROOT', 'NINE_POINT', 'PulseSurface', 'surface', 'OSError', 'ValueError', 'LOG', 'warning')
+<listcomp> ('nominal_pose',)
+restore_calibration ('service', 'action_lock', 'locked', 'show_status', 'load_targets', 'Path', 'ROOT', 'NINE_POINT', 'messagebox', 'askyesno', 'paramwindow', 'save_targets', 'load_fit', 'point_ready', 'OSError', 'ValueError')
+nudge ('point_ready', 'show_status', 'run_motion')
+send ('list', 'last_engine_list', 'any', 'RuntimeError', 'isinstance', 'serial', 'HidPort', 'encode', 'motion_wait', 'write_pwm', 'sendmsg')
+<genexpr> ()
+<lambda> ('show_status',)
+addbutton0cmd ('nudge',)
+addbutton1cmd ('nudge',)
+addbutton2cmd ('nudge',)
+reducebutton0cmd ('nudge',)
+reducebutton1cmd ('nudge',)
+reducebutton2cmd ('nudge',)
+baudrateselectcmd ('int', 'baudrateselect', 'get', 'baudrate', 'uart')
+serialselectcmd ('port_choices', 'get', 'serialselect', 'device', 'refresh_connection_controls')
+refresh_connection_controls ('isinstance', 'device', 'bytes', 'baudrateselect', 'calbitselect', 'databitselect', 'stopbitselect', 'configure', 'openbutton', 'port_choices', 'values')
+search ('device_paths', 'hid_error', 'ImportError', 'OSError', 'str', 'LOG', 'warning', 'enumerate', 'update', 'serial', 'tools', 'list_ports', 'comports')
+<dictcomp> ()
+<genexpr> ('str', 'device')
+update ('thread_open_flag', 'connecting', 'refresh_pending', 'threading', 'Thread', 'start', 'root', 'after', 'update', 'refresh_job')
+enumerate_ports ('ui_events', 'put', 'on_ports', 'search', 'Exception', 'LOG', 'warning', 'str')
+on_ports ('refresh_pending', 'connecting', 'port_choices', 'tuple', 'serialselect', 'configure', 'device', 'values', 'set', 'next', 'items', 'refresh_connection_controls')
+<genexpr> ('device',)
+serialopen ('device', 'port_choices', 'values', 'isinstance', 'bytes', 'HidPort', 'uart', 'port', 'int', 'baudrateselect', 'get', 'baudrate', 'calbitselect', 'parity', 'databitselect', 'bytesize', 'float', 'stopbitselect', 'stopbits', 'timeout', 'write_timeout', 'wire_lock', 'open', 'serial', 'isOpen', 'connecting', 'link_ready', 'link_detail', 'last_engine_list', 'last_cartesian_point', 'ImportError', 'OSError', 'ValueError', 'KeyError', 'messagebox', 'showerror', 'str', 'root')
+serialclose ('action_lock', 'locked', 'motion_pending', 'stop_pending', 'is_set', 'connecting', 'stop_service', 'cancel_motion', 'set', 'wire_lock', 'serial', 'isOpen', '_send_stop', 'link_ready', 'link_detail', 'motion_until', 'last_engine_list', 'last_cartesian_point', 'point_ready', 'close', 'OSError', 'LOG', 'warning')
+openbuttoncmd ('connecting', 'serialopen', 'openbutton', 'serialselect', 'configure', 'isinstance', 'serial', 'HidPort', 'check_usb', 'serialclose')
+locatebuttoncmd ('locatebutton', 'serial', 'isOpen', 'tk', 'messagebox', 'showerror', 'root', 'Toplevel', 'face', 'locatewindow', 'title', 'geometry', 'protocol', 'close_locatewindow', 'Button', 'chesslocatebuttoncmd', 'grid', 'gobanglocatebuttoncmd', 'a4locatebuttoncmd', 'Label', 'Entry', 'insert', 'inplocate', 'customlocatebuttoncmd', 'inpfetch', 'fetchlocatebuttoncmd')
+close_locatewindow ('locatewindow', 'destroy', 'locatebutton')
+customlocatebuttoncmd ('inplocate', 'get', 'split', 'all', 'ValueError', 'messagebox', 'showerror', 'str', 'locatewindow', 'run_motion')
+<listcomp> ('float',)
+<genexpr> ('isfinite',)
+<lambda> ('location',)
+chesslocatebuttoncmd ('calcparambutton', 'show_status', 'require_motion', 'RuntimeError', 'str', 'service', 'action_lock', 'locked', 'current_calibration_position', 'messagebox', 'askyesno', 'NO', 'locatewindow', 'run_motion')
+<lambda> ('locate_chess_board',)
+<lambda> ('show_status',)
+locate_chess_board ('current_calibration_position', 'LOCATOR_LIFT_MM', 'LOCATOR_GAP_MM', 'enumerate', 'locator_midpoints', 'resolve_pose', 'calibration_path', 'extend', 'tuple', 'execute_calibration_sequence')
+<genexpr> ()
+gobanglocatebuttoncmd ('run_motion',)
+<lambda> ('location',)
+a4locatebuttoncmd ('run_motion',)
+<lambda> ('location',)
+location ('append', 'execute_plan')
+inspect_point ('extend',)
+fetchlocatebuttoncmd ('tuple', 'inpfetch', 'get', 'split', 'len', 'all', 'ValueError', 'messagebox', 'showerror', 'str', 'locatewindow', 'run_motion', 'save_pick_point')
+<genexpr> ('float',)
+<genexpr> ('isfinite',)
+<lambda> ('locate_pick_point',)
+locate_pick_point ('execute_plan',)
+save_pick_point ('cancel_motion', 'is_set', 'Path', 'ROBOT_PARAMS', 'yaml', 'safe_load', 'read_text', 'list', 'atomic_text', 'safe_dump', 'OSError', 'ValueError', 'TypeError', 'YAMLError', 'show_status')
+runbuttoncmd ('service', 'stop_service', 'serial', 'isOpen', 'show_status', 'calcparambutton', 'load_limits', 'Path', 'ROOT', 'PulseLimitError', 'str', 'surface', 'start_service')
+update_link_label ('super', 'update_link_label', 'last_cartesian_point', 'action_lock', 'locked', 'connecting', 'link_ready', 'surface', 'service', 'calcparambutton', 'cancel_motion', 'is_set', 'stop_pending', 'Z_JOG_STEP_MM', 'Z_JOG_MIN_Z_MM', 'z_readout', 'configure', 'z_up', 'z_down', 'MIN_PIECE_TOP_Z', 'motion_pending', 'save_piece_top_button')
+adjust_z ('calcparambutton', 'show_status', 'run_motion', 'update_link_label')
+move ('current_calibration_position', 'ValueError', 'Z_JOG_MIN_Z_MM', 'execute_plan')
+save_current_piece_top_z ('calcparambutton', 'show_status', 'motion_pending', 'run_motion', 'update_link_label')
+save ('wire_lock', 'require_motion', 'current_calibration_position', 'ValueError', 'save_piece_top_z', 'Path', 'ROOT')
+<lambda> ('show_status',)
+sendbuttoncmd ('point_ready', 'show_status', 'sendtext', 'get', 'tk', 'END', 'strip', 'run_motion')
+send ('startswith', 'split', 'len', 'all', 'ValueError', 'robotrun_angle', 'motion_wait', 'write_pwm', 'encode', 'execute_plan')
+<listcomp> ('float',)
+<genexpr> ('isfinite',)
+<listcomp> ('float',)
+suckup ('write_pwm', 'motion_wait')
+suckdown ('write_pwm', 'motion_wait')
+angle2engine ('INIT_ENGINE', 'int')
+nominal_pose ('inverse_kinematics', 'tuple', 'enumerate', 'sqrt', 'sum')
+<genexpr> ('angle2engine',)
+<genexpr> ()
+resolve_pose ('nominal_pose', 'ValueError', 'surface', 'correction', 'tuple', 'zip')
+1137           0 LOAD_FAST                0 (self)
+               2 LOAD_METHOD              0 (nominal_pose)
+               4 LOAD_FAST                1 (point)
+               6 CALL_METHOD              1
+               8 STORE_FAST               3 (pose)
+
+1138          10 LOAD_FAST                3 (pose)
+              12 LOAD_CONST               0 (None)
+              14 IS_OP                    0
+              16 POP_JUMP_IF_FALSE       32
+
+1139          18 LOAD_GLOBAL              1 (ValueError)
+              20 LOAD_CONST               1 ('机械臂无法到达 ')
+              22 LOAD_FAST                1 (point)
+              24 FORMAT_VALUE             0
+              26 BUILD_STRING             2
+              28 CALL_FUNCTION            1
+              30 RAISE_VARARGS            1
+
+1140     >>   32 LOAD_FAST                3 (pose)
+              34 UNPACK_SEQUENCE          3
+              36 STORE_FAST               4 (angles)
+              38 STORE_FAST               5 (nominal)
+              40 STORE_FAST               6 (distance)
+
+1141          42 LOAD_FAST                0 (self)
+              44 LOAD_ATTR                2 (surface)
+              46 LOAD_CONST               0 (None)
+              48 IS_OP                    0
+              50 POP_JUMP_IF_FALSE       68
+
+1142          52 LOAD_FAST                2 (allow_nominal)
+              54 POP_JUMP_IF_TRUE        64
+
+1143          56 LOAD_GLOBAL              1 (ValueError)
+              58 LOAD_CONST               2 ('请先完成九点校准')
+              60 CALL_FUNCTION            1
+              62 RAISE_VARARGS            1
+
+1144     >>   64 LOAD_FAST                3 (pose)
+              66 RETURN_VALUE
+
+1145     >>   68 LOAD_FAST                0 (self)
+              70 LOAD_ATTR                2 (surface)
+              72 LOAD_METHOD              3 (correction)
+              74 LOAD_FAST                1 (point)
+              76 LOAD_CONST               3 (0)
+              78 BINARY_SUBSCR
+              80 LOAD_FAST                1 (point)
+              82 LOAD_CONST               4 (1)
+              84 BINARY_SUBSCR
+              86 CALL_METHOD              2
+              88 STORE_FAST               7 (offsets)
+
+1146          90 LOAD_GLOBAL              4 (tuple)
+              92 LOAD_CONST               5 (<code object <genexpr> at 0x0000028ADC56B3A0, file "robot/window_robot.py", line 1146>)
+              94 LOAD_CONST               6 ('RobotSerialPortWindow.resolve_pose.<locals>.<genexpr>')
+              96 MAKE_FUNCTION            0
+              98 LOAD_GLOBAL              5 (zip)
+             100 LOAD_FAST                5 (nominal)
+             102 LOAD_FAST                7 (offsets)
+             104 CALL_FUNCTION            2
+             106 GET_ITER
+             108 CALL_FUNCTION            1
+             110 CALL_FUNCTION            1
+             112 STORE_FAST               8 (targets)
+
+1147         114 LOAD_FAST                4 (angles)
+             116 LOAD_FAST                8 (targets)
+             118 LOAD_FAST                6 (distance)
+             120 BUILD_TUPLE              3
+             122 RETURN_VALUE
+<genexpr> ('round',)
+send_pose ('max', 'zip', 'last_angle_list', 'min', 'per_angle_time', 'LOG', 'debug', 'sendmsg', 'int', 'wire_lock', 'require_motion', 'last_cartesian_point')
+1150           0 LOAD_FAST                1 (pose)
+               2 UNPACK_SEQUENCE          3
+               4 STORE_FAST               4 (angles)
+               6 STORE_FAST               5 (pulses)
+               8 STORE_FAST               6 (distance)
+
+1151          10 LOAD_FAST                2 (duration)
+              12 POP_JUMP_IF_TRUE        74
+
+1152          14 LOAD_GLOBAL              0 (max)
+              16 LOAD_CONST               1 (<code object <genexpr> at 0x0000028ADC56B500, file "robot/window_robot.py", line 1152>)
+              18 LOAD_CONST               2 ('RobotSerialPortWindow.send_pose.<locals>.<genexpr>')
+              20 MAKE_FUNCTION            0
+              22 LOAD_GLOBAL              1 (zip)
+              24 LOAD_FAST                0 (self)
+              26 LOAD_ATTR                2 (last_angle_list)
+              28 LOAD_FAST                4 (angles)
+              30 CALL_FUNCTION            2
+              32 GET_ITER
+              34 CALL_FUNCTION            1
+              36 CALL_FUNCTION            1
+              38 STORE_FAST               7 (delta)
+
+1153          40 LOAD_GLOBAL              3 (min)
+              42 LOAD_GLOBAL              0 (max)
+              44 LOAD_FAST                7 (delta)
+              46 LOAD_FAST                0 (self)
+              48 LOAD_ATTR                4 (per_angle_time)
+              50 BINARY_MULTIPLY
+              52 LOAD_FAST                6 (distance)
+              54 LOAD_CONST               3 (2)
+              56 BINARY_POWER
+              58 LOAD_CONST               4 (10000)
+              60 BINARY_TRUE_DIVIDE
+              62 BINARY_ADD
+              64 LOAD_CONST               5 (300)
+              66 CALL_FUNCTION            2
+              68 LOAD_CONST               6 (4000)
+              70 CALL_FUNCTION            2
+              72 STORE_FAST               2 (duration)
+
+1154     >>   74 LOAD_GLOBAL              5 (LOG)
+              76 LOAD_METHOD              6 (debug)
+              78 LOAD_CONST               7 ('机械臂目标坐标 %s，目标角度 %s，目标脉宽 %s')
+              80 LOAD_FAST                3 (point)
+              82 LOAD_FAST                4 (angles)
+              84 LOAD_FAST                5 (pulses)
+              86 CALL_METHOD              4
+              88 POP_TOP
+
+1155          90 LOAD_FAST                0 (self)
+              92 LOAD_ATTR                7 (sendmsg)
+              94 LOAD_FAST                5 (pulses)
+              96 LOAD_CONST               8 ('run_time')
+              98 LOAD_GLOBAL              8 (int)
+             100 LOAD_FAST                2 (duration)
+             102 CALL_FUNCTION            1
+             104 BUILD_MAP                1
+             106 CALL_FUNCTION_EX         1
+             108 POP_TOP
+
+1156         110 LOAD_FAST                0 (self)
+             112 LOAD_ATTR                9 (wire_lock)
+             114 SETUP_WITH              36 (to 152)
+             116 POP_TOP
+
+1157         118 LOAD_FAST                0 (self)
+             120 LOAD_METHOD             10 (require_motion)
+             122 CALL_METHOD              0
+             124 POP_TOP
+
+1158         126 LOAD_FAST                4 (angles)
+             128 LOAD_FAST                0 (self)
+             130 STORE_ATTR               2 (last_angle_list)
+
+1159         132 LOAD_FAST                3 (point)
+             134 LOAD_FAST                0 (self)
+             136 STORE_ATTR              11 (last_cartesian_point)
+             138 POP_BLOCK
+             140 LOAD_CONST               0 (None)
+             142 DUP_TOP
+             144 DUP_TOP
+             146 CALL_FUNCTION            3
+             148 POP_TOP
+             150 JUMP_FORWARD            16 (to 168)
+         >>  152 WITH_EXCEPT_START
+             154 POP_JUMP_IF_TRUE       158
+             156 RERAISE
+         >>  158 POP_TOP
+             160 POP_TOP
+             162 POP_TOP
+             164 POP_EXCEPT
+             166 POP_TOP
+         >>  168 LOAD_CONST               0 (None)
+             170 RETURN_VALUE
+<genexpr> ('abs',)
+robotrun ('tuple', 'send_pose', 'resolve_pose')
+robotrun_angle ('enumerate', 'enforce_limits', 'load_limits', 'Path', 'ROOT', 'send_pose')
+<listcomp> ('angle2engine',)
+execute_plan ('require_motion', 'load_limits', 'Path', 'ROOT', 'prepare_plan', 'INIT_ENGINE', 'ENGINE_NUM', 'enumerate', 'zip', 'ui_events', 'put', 'len', 'kind', 'send_pose', 'payload', 'tuple', 'sendmsg', 'last_angle_list', 'suckup', 'suckdown', 'motion_wait')
+1172           0 LOAD_DEREF               1 (self)
+               2 LOAD_METHOD              0 (require_motion)
+               4 CALL_METHOD              0
+               6 POP_TOP
+
+1173           8 LOAD_GLOBAL              1 (load_limits)
+              10 LOAD_GLOBAL              2 (Path)
+              12 LOAD_GLOBAL              3 (ROOT)
+              14 CALL_FUNCTION            1
+              16 CALL_FUNCTION            1
+              18 STORE_FAST               3 (limits)
+
+1174          20 LOAD_GLOBAL              4 (prepare_plan)
+              22 LOAD_FAST                1 (operations)
+              24 LOAD_CLOSURE             0 (allow_nominal)
+              26 LOAD_CLOSURE             1 (self)
+              28 BUILD_TUPLE              2
+              30 LOAD_CONST               1 (<code object <lambda> at 0x0000028ADC56B870, file "robot/window_robot.py", line 1174>)
+              32 LOAD_CONST               2 ('RobotSerialPortWindow.execute_plan.<locals>.<lambda>')
+              34 MAKE_FUNCTION            8 (closure)
+
+1175          36 LOAD_FAST                3 (limits)
+              38 LOAD_GLOBAL              5 (INIT_ENGINE)
+              40 BUILD_TUPLE              1
+              42 LOAD_GLOBAL              6 (ENGINE_NUM)
+              44 BINARY_MULTIPLY
+
+1174          46 CALL_FUNCTION            4
+              48 STORE_FAST               4 (stages)
+
+1176          50 LOAD_GLOBAL              7 (enumerate)
+              52 LOAD_GLOBAL              8 (zip)
+              54 LOAD_FAST                1 (operations)
+              56 LOAD_FAST                4 (stages)
+              58 CALL_FUNCTION            2
+              60 LOAD_CONST               3 (1)
+              62 CALL_FUNCTION            2
+              64 GET_ITER
+         >>   66 FOR_ITER               182 (to 250)
+              68 UNPACK_SEQUENCE          2
+              70 STORE_FAST               5 (index)
+              72 UNPACK_SEQUENCE          2
+              74 STORE_FAST               6 (operation)
+              76 STORE_FAST               7 (step)
+
+1177          78 LOAD_DEREF               1 (self)
+              80 LOAD_METHOD              0 (require_motion)
+              82 CALL_METHOD              0
+              84 POP_TOP
+
+1178          86 LOAD_DEREF               1 (self)
+              88 LOAD_ATTR                9 (ui_events)
+              90 LOAD_METHOD             10 (put)
+              92 LOAD_CONST               4 ('动作第 ')
+              94 LOAD_FAST                5 (index)
+              96 FORMAT_VALUE             0
+              98 LOAD_CONST               5 ('/')
+             100 LOAD_GLOBAL             11 (len)
+             102 LOAD_FAST                4 (stages)
+             104 CALL_FUNCTION            1
+             106 FORMAT_VALUE             0
+             108 LOAD_CONST               6 (' 步')
+             110 BUILD_STRING             5
+             112 LOAD_CONST               0 (None)
+             114 LOAD_CONST               0 (None)
+             116 BUILD_TUPLE              3
+             118 CALL_METHOD              1
+             120 POP_TOP
+
+1179         122 LOAD_FAST                7 (step)
+             124 LOAD_ATTR               12 (kind)
+             126 LOAD_CONST               7 ('move')
+             128 COMPARE_OP               2 (==)
+             130 POP_JUMP_IF_FALSE      162
+
+1180         132 LOAD_DEREF               1 (self)
+             134 LOAD_ATTR               13 (send_pose)
+             136 LOAD_FAST                7 (step)
+             138 LOAD_ATTR               14 (payload)
+             140 LOAD_GLOBAL             15 (tuple)
+             142 LOAD_FAST                6 (operation)
+             144 LOAD_CONST               3 (1)
+             146 LOAD_CONST               0 (None)
+             148 BUILD_SLICE              2
+             150 BINARY_SUBSCR
+             152 CALL_FUNCTION            1
+             154 LOAD_CONST               8 (('point',))
+             156 CALL_FUNCTION_KW         2
+             158 POP_TOP
+             160 JUMP_ABSOLUTE           66
+
+1181     >>  162 LOAD_FAST                7 (step)
+             164 LOAD_ATTR               12 (kind)
+             166 LOAD_CONST               9 ('home')
+             168 COMPARE_OP               2 (==)
+             170 POP_JUMP_IF_FALSE      196
+
+1182         172 LOAD_DEREF               1 (self)
+             174 LOAD_ATTR               16 (sendmsg)
+             176 LOAD_FAST                7 (step)
+             178 LOAD_ATTR               14 (payload)
+             180 CALL_FUNCTION_EX         0
+             182 POP_TOP
+
+1183         184 BUILD_LIST               0
+             186 LOAD_CONST              10 ((0.0, 0.0, 0.0))
+             188 LIST_EXTEND              1
+             190 LOAD_DEREF               1 (self)
+             192 STORE_ATTR              17 (last_angle_list)
+             194 JUMP_ABSOLUTE           66
+
+1184     >>  196 LOAD_FAST                7 (step)
+             198 LOAD_ATTR               12 (kind)
+             200 LOAD_CONST              11 ('pick')
+             202 COMPARE_OP               2 (==)
+             204 POP_JUMP_IF_FALSE      216
+
+1185         206 LOAD_DEREF               1 (self)
+             208 LOAD_METHOD             18 (suckup)
+             210 CALL_METHOD              0
+             212 POP_TOP
+             214 JUMP_ABSOLUTE           66
+
+1186     >>  216 LOAD_FAST                7 (step)
+             218 LOAD_ATTR               12 (kind)
+             220 LOAD_CONST              12 ('down')
+             222 COMPARE_OP               2 (==)
+             224 POP_JUMP_IF_FALSE      236
+
+1187         226 LOAD_DEREF               1 (self)
+             228 LOAD_METHOD             19 (suckdown)
+             230 CALL_METHOD              0
+             232 POP_TOP
+             234 JUMP_ABSOLUTE           66
+
+1189     >>  236 LOAD_DEREF               1 (self)
+             238 LOAD_METHOD             20 (motion_wait)
+             240 LOAD_FAST                7 (step)
+             242 LOAD_ATTR               14 (payload)
+             244 CALL_METHOD              1
+             246 POP_TOP
+             248 JUMP_ABSOLUTE           66
+         >>  250 LOAD_CONST               0 (None)
+             252 RETURN_VALUE
+<lambda> ('resolve_pose',)
+do_command ('require_motion', 'startswith', 'execute_plan', 'json', 'loads', 'rstrip', 'split', 'len', 'tuple', 'ValueError')
+<genexpr> ('float',)
+write_pwm ('parse_pwm', 'load_limits', 'Path', 'ROOT', 'enforce_limits', 'wire_lock', 'require_motion', 'max', 'last_cartesian_point', 'last_engine_list', 'abs', 'append', 'ceil', 'PER_ANGLE_TIME', 'join', 'encode', 'motion_until', 'time', 'monotonic', 'isinstance', 'serial', 'HidPort', 'write', 'cancel_motion', 'is_set', 'len', 'OSError', 'InterruptedError', 'MotionStopped', 'ValueError', 'fail_link', '_send_stop')
+1205           0 LOAD_GLOBAL              0 (parse_pwm)
+               2 LOAD_FAST                1 (data)
+               4 CALL_FUNCTION            1
+               6 UNPACK_SEQUENCE          2
+               8 STORE_FAST               2 (grouped)
+              10 STORE_FAST               3 (commands)
+
+1206          12 LOAD_CONST               1 (<code object <listcomp> at 0x0000028ADC56BBE0, file "robot/window_robot.py", line 1206>)
+              14 LOAD_CONST               2 ('RobotSerialPortWindow.write_pwm.<locals>.<listcomp>')
+              16 MAKE_FUNCTION            0
+              18 LOAD_FAST                3 (commands)
+              20 GET_ITER
+              22 CALL_FUNCTION            1
+              24 STORE_FAST               4 (targets)
+
+1207          26 LOAD_GLOBAL              1 (load_limits)
+              28 LOAD_GLOBAL              2 (Path)
+              30 LOAD_GLOBAL              3 (ROOT)
+              32 CALL_FUNCTION            1
+              34 CALL_FUNCTION            1
+              36 STORE_FAST               5 (limits)
+
+1208          38 LOAD_GLOBAL              4 (enforce_limits)
+              40 LOAD_FAST                5 (limits)
+              42 LOAD_FAST                4 (targets)
+              44 CALL_FUNCTION            2
+              46 POP_TOP
+
+1209          48 LOAD_FAST                0 (self)
+              50 LOAD_ATTR                5 (wire_lock)
+              52 EXTENDED_ARG             1
+              54 SETUP_WITH             490 (to 546)
+              56 POP_TOP
+
+1210          58 LOAD_FAST                0 (self)
+              60 LOAD_METHOD              6 (require_motion)
+              62 CALL_METHOD              0
+              64 POP_TOP
+
+1211          66 LOAD_GLOBAL              7 (max)
+              68 LOAD_CONST               3 (<code object <genexpr> at 0x0000028ADC56BC90, file "robot/window_robot.py", line 1211>)
+              70 LOAD_CONST               4 ('RobotSerialPortWindow.write_pwm.<locals>.<genexpr>')
+              72 MAKE_FUNCTION            0
+              74 LOAD_FAST                3 (commands)
+              76 GET_ITER
+              78 CALL_FUNCTION            1
+              80 CALL_FUNCTION            1
+              82 STORE_DEREF              0 (duration)
+
+1212          84 LOAD_FAST                4 (targets)
+              86 EXTENDED_ARG             1
+              88 POP_JUMP_IF_FALSE      262
+
+1214          90 LOAD_CONST               0 (None)
+              92 LOAD_FAST                0 (self)
+              94 STORE_ATTR               8 (last_cartesian_point)
+
+1215          96 BUILD_LIST               0
+              98 STORE_FAST               6 (distances)
+
+1216         100 LOAD_FAST                4 (targets)
+             102 GET_ITER
+         >>  104 FOR_ITER                78 (to 184)
+             106 UNPACK_SEQUENCE          2
+             108 STORE_FAST               7 (axis)
+             110 STORE_FAST               8 (target)
+
+1217         112 LOAD_FAST                0 (self)
+             114 LOAD_ATTR                9 (last_engine_list)
+             116 LOAD_FAST                7 (axis)
+             118 BINARY_SUBSCR
+             120 STORE_FAST               9 (start)
+
+1218         122 LOAD_FAST                5 (limits)
+             124 LOAD_FAST                7 (axis)
+             126 BINARY_SUBSCR
+             128 UNPACK_SEQUENCE          2
+             130 STORE_FAST              10 (low)
+             132 STORE_FAST              11 (high)
+
+1219         134 LOAD_FAST                9 (start)
+             136 LOAD_CONST               0 (None)
+             138 IS_OP                    1
+             140 POP_JUMP_IF_FALSE      154
+             142 LOAD_GLOBAL             10 (abs)
+             144 LOAD_FAST                9 (start)
+             146 LOAD_FAST                8 (target)
+             148 BINARY_SUBTRACT
+             150 CALL_FUNCTION            1
+             152 JUMP_FORWARD            16 (to 170)
+         >>  154 LOAD_GLOBAL              7 (max)
+             156 LOAD_FAST                8 (target)
+             158 LOAD_FAST               10 (low)
+             160 BINARY_SUBTRACT
+             162 LOAD_FAST               11 (high)
+             164 LOAD_FAST                8 (target)
+             166 BINARY_SUBTRACT
+             168 CALL_FUNCTION            2
+         >>  170 STORE_FAST              12 (distance)
+
+1220         172 LOAD_FAST                6 (distances)
+             174 LOAD_METHOD             11 (append)
+             176 LOAD_FAST               12 (distance)
+             178 CALL_METHOD              1
+             180 POP_TOP
+             182 JUMP_ABSOLUTE          104
+
+1221     >>  184 LOAD_GLOBAL              7 (max)
+             186 LOAD_DEREF               0 (duration)
+             188 LOAD_CONST               5 (300)
+             190 LOAD_GLOBAL             12 (ceil)
+             192 LOAD_GLOBAL              7 (max)
+             194 LOAD_FAST                6 (distances)
+             196 CALL_FUNCTION            1
+             198 LOAD_GLOBAL             13 (PER_ANGLE_TIME)
+             200 BINARY_MULTIPLY
+             202 LOAD_CONST               6 (7.28)
+             204 BINARY_TRUE_DIVIDE
+             206 CALL_FUNCTION            1
+             208 CALL_FUNCTION            3
+             210 STORE_DEREF              0 (duration)
+
+1222         212 LOAD_CONST               7 ('')
+             214 LOAD_METHOD             14 (join)
+             216 LOAD_CLOSURE             0 (duration)
+             218 BUILD_TUPLE              1
+             220 LOAD_CONST               8 (<code object <genexpr> at 0x0000028ADC56BD40, file "robot/window_robot.py", line 1222>)
+             222 LOAD_CONST               4 ('RobotSerialPortWindow.write_pwm.<locals>.<genexpr>')
+             224 MAKE_FUNCTION            8 (closure)
+
+1223         226 LOAD_FAST                3 (commands)
+
+1222         228 GET_ITER
+             230 CALL_FUNCTION            1
+             232 CALL_METHOD              1
+             234 STORE_FAST              13 (fields)
+
+1224         236 LOAD_FAST                2 (grouped)
+             238 POP_JUMP_IF_FALSE      252
+             240 LOAD_CONST               9 ('{')
+             242 LOAD_FAST               13 (fields)
+             244 BINARY_ADD
+             246 LOAD_CONST              10 ('}\n')
+             248 BINARY_ADD
+             250 JUMP_FORWARD             2 (to 254)
+         >>  252 LOAD_FAST               13 (fields)
+         >>  254 LOAD_METHOD             15 (encode)
+             256 LOAD_CONST              11 ('ascii')
+             258 CALL_METHOD              1
+             260 STORE_FAST               1 (data)
+
+1225     >>  262 LOAD_GLOBAL              7 (max)
+             264 LOAD_FAST                0 (self)
+             266 LOAD_ATTR               16 (motion_until)
+             268 LOAD_GLOBAL             17 (time)
+             270 LOAD_METHOD             18 (monotonic)
+             272 CALL_METHOD              0
+             274 LOAD_DEREF               0 (duration)
+             276 LOAD_CONST              12 (1000)
+             278 BINARY_TRUE_DIVIDE
+             280 BINARY_ADD
+             282 LOAD_CONST              13 (0.1)
+             284 BINARY_ADD
+             286 CALL_FUNCTION            2
+             288 LOAD_FAST                0 (self)
+             290 STORE_ATTR              16 (motion_until)
+
+1226         292 SETUP_FINALLY           74 (to 368)
+
+1227         294 LOAD_GLOBAL             19 (isinstance)
+             296 LOAD_FAST                0 (self)
+             298 LOAD_ATTR               20 (serial)
+             300 LOAD_GLOBAL             21 (HidPort)
+             302 CALL_FUNCTION            2
+             304 EXTENDED_ARG             1
+             306 POP_JUMP_IF_FALSE      330
+
+1228         308 LOAD_FAST                0 (self)
+             310 LOAD_ATTR               20 (serial)
+             312 LOAD_ATTR               22 (write)
+             314 LOAD_FAST                1 (data)
+             316 LOAD_FAST                0 (self)
+             318 LOAD_ATTR               23 (cancel_motion)
+             320 LOAD_ATTR               24 (is_set)
+             322 LOAD_CONST              14 (('abort',))
+             324 CALL_FUNCTION_KW         2
+             326 STORE_FAST              14 (written)
+             328 JUMP_FORWARD            12 (to 342)
+
+1230     >>  330 LOAD_FAST                0 (self)
+             332 LOAD_ATTR               20 (serial)
+             334 LOAD_METHOD             22 (write)
+             336 LOAD_FAST                1 (data)
+             338 CALL_METHOD              1
+             340 STORE_FAST              14 (written)
+
+1231     >>  342 LOAD_FAST               14 (written)
+             344 LOAD_GLOBAL             25 (len)
+             346 LOAD_FAST                1 (data)
+             348 CALL_FUNCTION            1
+             350 COMPARE_OP               3 (!=)
+             352 EXTENDED_ARG             1
+             354 POP_JUMP_IF_FALSE      364
+
+1232         356 LOAD_GLOBAL             26 (OSError)
+             358 LOAD_CONST              15 ('舵机指令写入不完整')
+             360 CALL_FUNCTION            1
+             362 RAISE_VARARGS            1
+         >>  364 POP_BLOCK
+             366 JUMP_FORWARD           108 (to 476)
+
+1233     >>  368 DUP_TOP
+             370 LOAD_GLOBAL             27 (InterruptedError)
+             372 EXTENDED_ARG             1
+             374 JUMP_IF_NOT_EXC_MATCH   414
+             376 POP_TOP
+             378 STORE_FAST              15 (error)
+             380 POP_TOP
+             382 SETUP_FINALLY           22 (to 406)
+
+1234         384 LOAD_GLOBAL             28 (MotionStopped)
+             386 LOAD_CONST              16 ('动作已停止')
+             388 CALL_FUNCTION            1
+             390 LOAD_FAST               15 (error)
+             392 RAISE_VARARGS            2
+             394 POP_BLOCK
+             396 POP_EXCEPT
+             398 LOAD_CONST               0 (None)
+             400 STORE_FAST              15 (error)
+             402 DELETE_FAST             15 (error)
+             404 JUMP_FORWARD            70 (to 476)
+         >>  406 LOAD_CONST               0 (None)
+             408 STORE_FAST              15 (error)
+             410 DELETE_FAST             15 (error)
+             412 RERAISE
+
+1235     >>  414 DUP_TOP
+             416 LOAD_GLOBAL             26 (OSError)
+             418 LOAD_GLOBAL             29 (ValueError)
+             420 BUILD_TUPLE              2
+             422 EXTENDED_ARG             1
+             424 JUMP_IF_NOT_EXC_MATCH   474
+             426 POP_TOP
+             428 STORE_FAST              15 (error)
+             430 POP_TOP
+             432 SETUP_FINALLY           32 (to 466)
+
+1236         434 LOAD_FAST                0 (self)
+             436 LOAD_METHOD             30 (fail_link)
+             438 LOAD_FAST               15 (error)
+             440 CALL_METHOD              1
+             442 POP_TOP
+
+1237         444 LOAD_FAST                0 (self)
+             446 LOAD_METHOD             31 (_send_stop)
+             448 CALL_METHOD              0
+             450 POP_TOP
+
+1238         452 RAISE_VARARGS            0
+             454 POP_BLOCK
+             456 POP_EXCEPT
+             458 LOAD_CONST               0 (None)
+             460 STORE_FAST              15 (error)
+             462 DELETE_FAST             15 (error)
+             464 JUMP_FORWARD            10 (to 476)
+         >>  466 LOAD_CONST               0 (None)
+             468 STORE_FAST              15 (error)
+             470 DELETE_FAST             15 (error)
+             472 RERAISE
+         >>  474 RERAISE
+
+1239     >>  476 LOAD_GLOBAL              7 (max)
+             478 LOAD_FAST                0 (self)
+             480 LOAD_ATTR               16 (motion_until)
+             482 LOAD_GLOBAL             17 (time)
+             484 LOAD_METHOD             18 (monotonic)
+             486 CALL_METHOD              0
+             488 LOAD_DEREF               0 (duration)
+             490 LOAD_CONST              12 (1000)
+             492 BINARY_TRUE_DIVIDE
+             494 BINARY_ADD
+             496 LOAD_CONST              13 (0.1)
+             498 BINARY_ADD
+             500 CALL_FUNCTION            2
+             502 LOAD_FAST                0 (self)
+             504 STORE_ATTR              16 (motion_until)
+
+1240         506 LOAD_FAST                4 (targets)
+             508 GET_ITER
+         >>  510 FOR_ITER                20 (to 532)
+             512 UNPACK_SEQUENCE          2
+             514 STORE_FAST               7 (axis)
+             516 STORE_FAST               8 (target)
+
+1241         518 LOAD_FAST                8 (target)
+             520 LOAD_FAST                0 (self)
+             522 LOAD_ATTR                9 (last_engine_list)
+             524 LOAD_FAST                7 (axis)
+             526 STORE_SUBSCR
+             528 EXTENDED_ARG             1
+             530 JUMP_ABSOLUTE          510
+         >>  532 POP_BLOCK
+             534 LOAD_CONST               0 (None)
+             536 DUP_TOP
+             538 DUP_TOP
+             540 CALL_FUNCTION            3
+             542 POP_TOP
+             544 JUMP_FORWARD            18 (to 564)
+         >>  546 WITH_EXCEPT_START
+             548 EXTENDED_ARG             2
+             550 POP_JUMP_IF_TRUE       554
+             552 RERAISE
+         >>  554 POP_TOP
+             556 POP_TOP
+             558 POP_TOP
+             560 POP_EXCEPT
+             562 POP_TOP
+
+1242     >>  564 LOAD_DEREF               0 (duration)
+             566 LOAD_CONST              12 (1000)
+             568 BINARY_TRUE_DIVIDE
+             570 LOAD_CONST              13 (0.1)
+             572 BINARY_ADD
+             574 RETURN_VALUE
+<listcomp> ('len', 'AXES')
+<genexpr> ()
+<genexpr> ('len', 'AXES')
+sendmsg ('max', 'min', 'round', 'enforce_limits', 'load_limits', 'Path', 'ROOT', 'enumerate', 'isinstance', 'serial', 'HidPort', 'append', 'INIT_ENGINE', 'join', 'motion_wait', 'write_pwm', 'encode')
+1246           0 LOAD_GLOBAL              0 (max)
+               2 LOAD_CONST               1 (0)
+               4 LOAD_GLOBAL              1 (min)
+               6 LOAD_GLOBAL              2 (round)
+               8 LOAD_FAST                5 (run_time)
+              10 CALL_FUNCTION            1
+              12 LOAD_CONST               2 (9999)
+              14 CALL_FUNCTION            2
+              16 CALL_FUNCTION            2
+              18 STORE_DEREF              0 (duration)
+
+1247          20 LOAD_CONST               3 (<code object <listcomp> at 0x0000028ADC56BF50, file "robot/window_robot.py", line 1247>)
+              22 LOAD_CONST               4 ('RobotSerialPortWindow.sendmsg.<locals>.<listcomp>')
+              24 MAKE_FUNCTION            0
+              26 LOAD_FAST                1 (engine0)
+              28 LOAD_FAST                2 (engine1)
+              30 LOAD_FAST                3 (engine2)
+              32 BUILD_TUPLE              3
+              34 GET_ITER
+              36 CALL_FUNCTION            1
+              38 STORE_FAST               6 (targets)
+
+1248          40 LOAD_GLOBAL              3 (enforce_limits)
+              42 LOAD_GLOBAL              4 (load_limits)
+              44 LOAD_GLOBAL              5 (Path)
+              46 LOAD_GLOBAL              6 (ROOT)
+              48 CALL_FUNCTION            1
+              50 CALL_FUNCTION            1
+              52 LOAD_GLOBAL              7 (enumerate)
+              54 LOAD_FAST                6 (targets)
+              56 CALL_FUNCTION            1
+              58 CALL_FUNCTION            2
+              60 POP_TOP
+
+1249          62 LOAD_FAST                4 (engine3)
+              64 LOAD_CONST               0 (None)
+              66 IS_OP                    1
+              68 POP_JUMP_IF_TRUE        82
+              70 LOAD_GLOBAL              8 (isinstance)
+              72 LOAD_FAST                0 (self)
+              74 LOAD_ATTR                9 (serial)
+              76 LOAD_GLOBAL             10 (HidPort)
+              78 CALL_FUNCTION            2
+              80 POP_JUMP_IF_TRUE       108
+
+1250     >>   82 LOAD_FAST                6 (targets)
+              84 LOAD_METHOD             11 (append)
+              86 LOAD_FAST                4 (engine3)
+              88 LOAD_CONST               0 (None)
+              90 IS_OP                    0
+              92 POP_JUMP_IF_FALSE       98
+              94 LOAD_GLOBAL             12 (INIT_ENGINE)
+              96 JUMP_FORWARD             6 (to 104)
+         >>   98 LOAD_GLOBAL              2 (round)
+             100 LOAD_FAST                4 (engine3)
+             102 CALL_FUNCTION            1
+         >>  104 CALL_METHOD              1
+             106 POP_TOP
+
+1251     >>  108 LOAD_CONST               5 ('')
+             110 LOAD_METHOD             13 (join)
+             112 LOAD_CLOSURE             0 (duration)
+             114 BUILD_TUPLE              1
+             116 LOAD_CONST               6 (<code object <genexpr> at 0x0000028ADC514030, file "robot/window_robot.py", line 1251>)
+             118 LOAD_CONST               7 ('RobotSerialPortWindow.sendmsg.<locals>.<genexpr>')
+             120 MAKE_FUNCTION            8 (closure)
+             122 LOAD_GLOBAL              7 (enumerate)
+             124 LOAD_FAST                6 (targets)
+             126 CALL_FUNCTION            1
+             128 GET_ITER
+             130 CALL_FUNCTION            1
+             132 CALL_METHOD              1
+             134 STORE_FAST               7 (frames)
+
+1252         136 LOAD_FAST                0 (self)
+             138 LOAD_METHOD             14 (motion_wait)
+             140 LOAD_FAST                0 (self)
+             142 LOAD_METHOD             15 (write_pwm)
+             144 LOAD_CONST               8 ('{')
+             146 LOAD_FAST                7 (frames)
+             148 BINARY_ADD
+             150 LOAD_CONST               9 ('}\n')
+             152 BINARY_ADD
+             154 LOAD_METHOD             16 (encode)
+             156 LOAD_CONST              10 ('ascii')
+             158 CALL_METHOD              1
+             160 CALL_METHOD              1
+             162 CALL_METHOD              1
+             164 POP_TOP
+             166 LOAD_CONST               0 (None)
+             168 RETURN_VALUE
+<listcomp> ('round',)
+<genexpr> ()
+robot.robot_ik
+<module> ('math', 'cos', 'sin', 'sqrt', 'atan2', 'degrees', 'robot', 'LOG', 'inverse_kinematics', '__name__', 'has_sol', 'j0', 'j1', 'j2')
+inverse_kinematics ('sqrt', 'LOG', 'error', 'atan2', 'cos', 'abs', 'pow', 'min', 'max', 'sin', 'degrees', 'debug', 'format')
+  7           0 LOAD_CONST               1 (148)
+              2 STORE_FAST               3 (l1)
+
+  8           4 LOAD_CONST               2 (160)
+              6 STORE_FAST               4 (l2)
+
+  9           8 LOAD_CONST               3 (56)
+             10 STORE_FAST               5 (el)
+
+ 10          12 LOAD_CONST               4 (35)
+             14 STORE_FAST               6 (eh)
+
+ 11          16 LOAD_GLOBAL              0 (sqrt)
+             18 LOAD_FAST                0 (x)
+             20 LOAD_CONST               5 (2)
+             22 BINARY_POWER
+             24 LOAD_FAST                1 (y)
+             26 LOAD_CONST               5 (2)
+             28 BINARY_POWER
+             30 BINARY_ADD
+             32 LOAD_FAST                2 (z)
+             34 LOAD_CONST               5 (2)
+             36 BINARY_POWER
+             38 BINARY_ADD
+             40 CALL_FUNCTION            1
+             42 STORE_FAST               7 (distance)
+
+ 12          44 LOAD_FAST                7 (distance)
+             46 LOAD_FAST                3 (l1)
+             48 LOAD_FAST                4 (l2)
+             50 BINARY_ADD
+             52 LOAD_FAST                5 (el)
+             54 BINARY_ADD
+             56 LOAD_CONST               5 (2)
+             58 BINARY_SUBTRACT
+             60 COMPARE_OP               4 (>)
+             62 POP_JUMP_IF_FALSE       78
+
+ 13          64 LOAD_GLOBAL              1 (LOG)
+             66 LOAD_METHOD              2 (error)
+             68 LOAD_CONST               6 ('机械臂够不着的位置')
+             70 CALL_METHOD              1
+             72 POP_TOP
+
+ 14          74 LOAD_CONST               7 ((False, None, None, None))
+             76 RETURN_VALUE
+
+ 16     >>   78 LOAD_FAST                0 (x)
+             80 LOAD_CONST               8 (0)
+             82 COMPARE_OP               2 (==)
+             84 POP_JUMP_IF_FALSE      100
+             86 LOAD_FAST                1 (y)
+             88 LOAD_CONST               8 (0)
+             90 COMPARE_OP               2 (==)
+             92 POP_JUMP_IF_FALSE      100
+
+ 17          94 LOAD_CONST               8 (0)
+             96 STORE_FAST               8 (j1)
+             98 JUMP_FORWARD            10 (to 110)
+
+ 19     >>  100 LOAD_GLOBAL              3 (atan2)
+            102 LOAD_FAST                1 (y)
+            104 LOAD_FAST                0 (x)
+            106 CALL_FUNCTION            2
+            108 STORE_FAST               8 (j1)
+
+ 21     >>  110 LOAD_FAST                0 (x)
+            112 LOAD_CONST               8 (0)
+            114 COMPARE_OP               3 (!=)
+            116 POP_JUMP_IF_FALSE      132
+
+ 22         118 LOAD_FAST                0 (x)
+            120 LOAD_GLOBAL              4 (cos)
+            122 LOAD_FAST                8 (j1)
+            124 CALL_FUNCTION            1
+            126 BINARY_TRUE_DIVIDE
+            128 STORE_FAST               9 (len)
+            130 JUMP_FORWARD             8 (to 140)
+
+ 24     >>  132 LOAD_GLOBAL              5 (abs)
+            134 LOAD_FAST                1 (y)
+            136 CALL_FUNCTION            1
+            138 STORE_FAST               9 (len)
+
+ 26     >>  140 LOAD_FAST                9 (len)
+            142 LOAD_FAST                5 (el)
+            144 BINARY_SUBTRACT
+            146 STORE_FAST              10 (a)
+
+ 27         148 LOAD_FAST                2 (z)
+            150 LOAD_FAST                6 (eh)
+            152 BINARY_SUBTRACT
+            154 STORE_FAST              11 (b)
+
+ 29         156 LOAD_GLOBAL              6 (pow)
+            158 LOAD_FAST               10 (a)
+            160 LOAD_CONST               5 (2)
+            162 CALL_FUNCTION            2
+            164 LOAD_GLOBAL              6 (pow)
+            166 LOAD_FAST               11 (b)
+            168 LOAD_CONST               5 (2)
+            170 CALL_FUNCTION            2
+            172 BINARY_ADD
+            174 LOAD_GLOBAL              6 (pow)
+            176 LOAD_FAST                3 (l1)
+            178 LOAD_CONST               5 (2)
+            180 CALL_FUNCTION            2
+            182 BINARY_SUBTRACT
+            184 LOAD_GLOBAL              6 (pow)
+            186 LOAD_FAST                4 (l2)
+            188 LOAD_CONST               5 (2)
+            190 CALL_FUNCTION            2
+            192 BINARY_SUBTRACT
+            194 LOAD_CONST               5 (2)
+            196 LOAD_FAST                4 (l2)
+            198 BINARY_MULTIPLY
+            200 LOAD_FAST                3 (l1)
+            202 BINARY_MULTIPLY
+            204 BINARY_TRUE_DIVIDE
+            206 STORE_FAST              12 (cos_j3)
+
+ 30         208 LOAD_CONST               9 (-1.000000001)
+            210 LOAD_FAST               12 (cos_j3)
+            212 DUP_TOP
+            214 ROT_THREE
+            216 COMPARE_OP               1 (<=)
+            218 POP_JUMP_IF_FALSE      228
+            220 LOAD_CONST              10 (1.000000001)
+            222 COMPARE_OP               1 (<=)
+            224 POP_JUMP_IF_TRUE       244
+            226 JUMP_FORWARD             2 (to 230)
+        >>  228 POP_TOP
+
+ 31     >>  230 LOAD_GLOBAL              1 (LOG)
+            232 LOAD_METHOD              2 (error)
+            234 LOAD_CONST              11 ('目标点超出两连杆可达范围')
+            236 CALL_METHOD              1
+            238 POP_TOP
+
+ 32         240 LOAD_CONST               7 ((False, None, None, None))
+            242 RETURN_VALUE
+
+ 33     >>  244 LOAD_GLOBAL              7 (min)
+            246 LOAD_CONST              12 (1.0)
+            248 LOAD_GLOBAL              8 (max)
+            250 LOAD_CONST              13 (-1.0)
+            252 LOAD_FAST               12 (cos_j3)
+            254 CALL_FUNCTION            2
+            256 CALL_FUNCTION            2
+            258 STORE_FAST              12 (cos_j3)
+
+ 34         260 LOAD_GLOBAL              0 (sqrt)
+            262 LOAD_GLOBAL              8 (max)
+            264 LOAD_CONST              14 (0.0)
+            266 LOAD_CONST              15 (1)
+            268 LOAD_GLOBAL              6 (pow)
+            270 LOAD_FAST               12 (cos_j3)
+            272 LOAD_CONST               5 (2)
+            274 CALL_FUNCTION            2
+            276 BINARY_SUBTRACT
+            278 CALL_FUNCTION            2
+            280 CALL_FUNCTION            1
+            282 STORE_FAST              13 (sin_j3)
+
+ 35         284 LOAD_GLOBAL              3 (atan2)
+            286 LOAD_FAST               13 (sin_j3)
+            288 LOAD_FAST               12 (cos_j3)
+            290 CALL_FUNCTION            2
+            292 STORE_FAST              14 (j3)
+
+ 36         294 LOAD_FAST                3 (l1)
+            296 LOAD_FAST                4 (l2)
+            298 LOAD_FAST               12 (cos_j3)
+            300 BINARY_MULTIPLY
+            302 BINARY_ADD
+            304 STORE_FAST              15 (k1)
+
+ 37         306 LOAD_FAST                4 (l2)
+            308 LOAD_FAST               13 (sin_j3)
+            310 BINARY_MULTIPLY
+            312 STORE_FAST              16 (k2)
+
+ 38         314 LOAD_GLOBAL              3 (atan2)
+            316 LOAD_FAST               16 (k2)
+            318 LOAD_FAST               15 (k1)
+            320 CALL_FUNCTION            2
+            322 STORE_FAST              17 (w)
+
+ 39         324 LOAD_GLOBAL              3 (atan2)
+            326 LOAD_FAST               10 (a)
+            328 LOAD_FAST               11 (b)
+            330 CALL_FUNCTION            2
+            332 LOAD_FAST               17 (w)
+            334 BINARY_SUBTRACT
+            336 STORE_FAST              18 (j2)
+
+ 41         338 LOAD_FAST                3 (l1)
+            340 LOAD_GLOBAL              9 (sin)
+            342 LOAD_FAST               18 (j2)
+            344 CALL_FUNCTION            1
+            346 BINARY_MULTIPLY
+            348 LOAD_FAST                4 (l2)
+            350 LOAD_GLOBAL              9 (sin)
+            352 LOAD_FAST               18 (j2)
+            354 LOAD_FAST               14 (j3)
+            356 BINARY_ADD
+            358 CALL_FUNCTION            1
+            360 BINARY_MULTIPLY
+            362 BINARY_ADD
+            364 LOAD_FAST                5 (el)
+            366 BINARY_ADD
+            368 LOAD_GLOBAL              4 (cos)
+            370 LOAD_FAST                8 (j1)
+            372 CALL_FUNCTION            1
+            374 BINARY_MULTIPLY
+            376 STORE_FAST              19 (x1)
+
+ 42         378 LOAD_FAST                3 (l1)
+            380 LOAD_GLOBAL              9 (sin)
+            382 LOAD_FAST               18 (j2)
+            384 CALL_FUNCTION            1
+            386 BINARY_MULTIPLY
+            388 LOAD_FAST                4 (l2)
+            390 LOAD_GLOBAL              9 (sin)
+            392 LOAD_FAST               18 (j2)
+            394 LOAD_FAST               14 (j3)
+            396 BINARY_ADD
+            398 CALL_FUNCTION            1
+            400 BINARY_MULTIPLY
+            402 BINARY_ADD
+            404 LOAD_FAST                5 (el)
+            406 BINARY_ADD
+            408 LOAD_GLOBAL              9 (sin)
+            410 LOAD_FAST                8 (j1)
+            412 CALL_FUNCTION            1
+            414 BINARY_MULTIPLY
+            416 STORE_FAST              20 (y1)
+
+ 43         418 LOAD_FAST                3 (l1)
+            420 LOAD_GLOBAL              4 (cos)
+            422 LOAD_FAST               18 (j2)
+            424 CALL_FUNCTION            1
+            426 BINARY_MULTIPLY
+            428 LOAD_FAST                4 (l2)
+            430 LOAD_GLOBAL              4 (cos)
+            432 LOAD_FAST               18 (j2)
+            434 LOAD_FAST               14 (j3)
+            436 BINARY_ADD
+            438 CALL_FUNCTION            1
+            440 BINARY_MULTIPLY
+            442 BINARY_ADD
+            444 LOAD_FAST                6 (eh)
+            446 BINARY_ADD
+            448 STORE_FAST              21 (z1)
+
+ 44         450 LOAD_GLOBAL             10 (degrees)
+            452 LOAD_FAST                8 (j1)
+            454 CALL_FUNCTION            1
+            456 STORE_FAST              22 (deg_j1)
+
+ 45         458 LOAD_GLOBAL             10 (degrees)
+            460 LOAD_FAST               18 (j2)
+            462 CALL_FUNCTION            1
+            464 STORE_FAST              23 (deg_j2)
+
+ 46         466 LOAD_GLOBAL             10 (degrees)
+            468 LOAD_FAST               14 (j3)
+            470 CALL_FUNCTION            1
+            472 LOAD_CONST              16 (90)
+            474 BINARY_SUBTRACT
+            476 LOAD_FAST               23 (deg_j2)
+            478 BINARY_ADD
+            480 STORE_FAST              24 (deg_j3)
+
+ 48         482 LOAD_GLOBAL              1 (LOG)
+            484 LOAD_METHOD             11 (debug)
+            486 LOAD_CONST              17 ('运动学逆解结果：j1: {} ,j2: {} ,j3: {} ')
+            488 LOAD_METHOD             12 (format)
+            490 LOAD_FAST               22 (deg_j1)
+            492 LOAD_FAST               23 (deg_j2)
+            494 LOAD_FAST               24 (deg_j3)
+            496 CALL_METHOD              3
+            498 CALL_METHOD              1
+            500 POP_TOP
+
+ 49         502 LOAD_FAST               22 (deg_j1)
+            504 LOAD_CONST              18 (135)
+            506 COMPARE_OP               4 (>)
+            508 EXTENDED_ARG             2
+            510 POP_JUMP_IF_TRUE       562
+            512 LOAD_FAST               22 (deg_j1)
+            514 LOAD_CONST              19 (-135)
+            516 COMPARE_OP               0 (<)
+            518 EXTENDED_ARG             2
+            520 POP_JUMP_IF_TRUE       562
+            522 LOAD_FAST               23 (deg_j2)
+            524 LOAD_CONST              20 (110)
+            526 COMPARE_OP               4 (>)
+            528 EXTENDED_ARG             2
+            530 POP_JUMP_IF_TRUE       562
+            532 LOAD_FAST               23 (deg_j2)
+            534 LOAD_CONST              21 (-70)
+            536 COMPARE_OP               0 (<)
+            538 EXTENDED_ARG             2
+            540 POP_JUMP_IF_TRUE       562
+            542 LOAD_FAST               24 (deg_j3)
+            544 LOAD_CONST              18 (135)
+            546 COMPARE_OP               4 (>)
+            548 EXTENDED_ARG             2
+            550 POP_JUMP_IF_TRUE       562
+            552 LOAD_FAST               24 (deg_j3)
+            554 LOAD_CONST              22 (-10)
+            556 COMPARE_OP               0 (<)
+            558 EXTENDED_ARG             2
+            560 POP_JUMP_IF_FALSE      576
+
+ 50     >>  562 LOAD_GLOBAL              1 (LOG)
+            564 LOAD_METHOD              2 (error)
+            566 LOAD_CONST              23 ('逆解结果超出约束或超出舵机行程')
+            568 CALL_METHOD              1
+            570 POP_TOP
+
+ 51         572 LOAD_CONST               7 ((False, None, None, None))
+            574 RETURN_VALUE
+
+ 53     >>  576 LOAD_GLOBAL              1 (LOG)
+            578 LOAD_METHOD             11 (debug)
+            580 LOAD_CONST              24 ('运动学正解结果：x:{},y:{},z:{}\r\n')
+            582 LOAD_METHOD             12 (format)
+            584 LOAD_FAST               19 (x1)
+            586 LOAD_FAST               20 (y1)
+            588 LOAD_FAST               21 (z1)
+            590 CALL_METHOD              3
+            592 CALL_METHOD              1
+            594 POP_TOP
+
+ 54         596 LOAD_CONST              25 (True)
+            598 LOAD_FAST               22 (deg_j1)
+            600 LOAD_FAST               23 (deg_j2)
+            602 LOAD_FAST               24 (deg_j3)
+            604 BUILD_TUPLE              4
+            606 RETURN_VALUE
+robot.runtime_flow
+<module> ('__doc__', 'queue', 'socket', 'threading', 'time', 'robot', 'LOG', 'SERVER_ADDR', 'MAX_LINE_BYTES', 'RuntimeError', 'MotionStopped', 'RuntimeFlow')
+MotionStopped ('__name__', '__module__', '__qualname__')
+RuntimeFlow ('__name__', '__module__', '__qualname__', 'setup_flow', 'poll_flow', 'show_status', 'update_link_label', 'fail_link', 'require_motion', 'motion_wait', 'run_motion', '_start_action', 'check_usb', 'motion_pending', '_send_stop', 'pause', 'request_pause', 'resume_motion', 'start_service', 'stop_service', 'serve', 'serve_peer', 'reply_action')
+setup_flow ('on_detection', 'queue', 'SimpleQueue', 'ui_events', 'threading', 'Lock', 'action_lock', 'RLock', 'wire_lock', 'network_lock', 'Event', 'cancel_motion', 'stop_pending', 'service', 'connection', 'link_ready', 'link_detail', 'motion_until', 'last_cartesian_point', 'point_ready', 'poll_job', 'action_epoch')
+ 19           0 LOAD_FAST                1 (on_detection)
+              2 LOAD_FAST                0 (self)
+              4 STORE_ATTR               0 (on_detection)
+
+ 20           6 LOAD_GLOBAL              1 (queue)
+              8 LOAD_METHOD              2 (SimpleQueue)
+             10 CALL_METHOD              0
+             12 LOAD_FAST                0 (self)
+             14 STORE_ATTR               3 (ui_events)
+
+ 21          16 LOAD_GLOBAL              4 (threading)
+             18 LOAD_METHOD              5 (Lock)
+             20 CALL_METHOD              0
+             22 LOAD_FAST                0 (self)
+             24 STORE_ATTR               6 (action_lock)
+
+ 22          26 LOAD_GLOBAL              4 (threading)
+             28 LOAD_METHOD              7 (RLock)
+             30 CALL_METHOD              0
+             32 LOAD_FAST                0 (self)
+             34 STORE_ATTR               8 (wire_lock)
+
+ 23          36 LOAD_GLOBAL              4 (threading)
+             38 LOAD_METHOD              5 (Lock)
+             40 CALL_METHOD              0
+             42 LOAD_FAST                0 (self)
+             44 STORE_ATTR               9 (network_lock)
+
+ 24          46 LOAD_GLOBAL              4 (threading)
+             48 LOAD_METHOD             10 (Event)
+             50 CALL_METHOD              0
+             52 LOAD_FAST                0 (self)
+             54 STORE_ATTR              11 (cancel_motion)
+
+ 25          56 LOAD_GLOBAL              4 (threading)
+             58 LOAD_METHOD             10 (Event)
+             60 CALL_METHOD              0
+             62 LOAD_FAST                0 (self)
+             64 STORE_ATTR              12 (stop_pending)
+
+ 26          66 LOAD_CONST               0 (None)
+             68 LOAD_FAST                0 (self)
+             70 STORE_ATTR              13 (service)
+
+ 27          72 LOAD_CONST               0 (None)
+             74 LOAD_FAST                0 (self)
+             76 STORE_ATTR              14 (connection)
+
+ 28          78 LOAD_CONST               1 (False)
+             80 LOAD_FAST                0 (self)
+             82 STORE_ATTR              15 (link_ready)
+
+ 29          84 LOAD_CONST               2 ('设备未连接')
+             86 LOAD_FAST                0 (self)
+             88 STORE_ATTR              16 (link_detail)
+
+ 30          90 LOAD_CONST               3 (0.0)
+             92 LOAD_FAST                0 (self)
+             94 STORE_ATTR              17 (motion_until)
+
+ 31          96 LOAD_CONST               0 (None)
+             98 LOAD_FAST                0 (self)
+            100 STORE_ATTR              18 (last_cartesian_point)
+
+ 32         102 LOAD_CONST               1 (False)
+            104 LOAD_FAST                0 (self)
+            106 STORE_ATTR              19 (point_ready)
+
+ 33         108 LOAD_CONST               0 (None)
+            110 LOAD_FAST                0 (self)
+            112 STORE_ATTR              20 (poll_job)
+
+ 34         114 LOAD_CONST               4 (0)
+            116 LOAD_FAST                0 (self)
+            118 STORE_ATTR              21 (action_epoch)
+            120 LOAD_CONST               0 (None)
+            122 RETURN_VALUE
+poll_flow ('thread_open_flag', 'ui_events', 'empty', 'get', 'show_status', 'update_link_label', 'root', 'after', 'poll_flow', 'poll_job')
+show_status ('rectext', 'configure', 'insert', 'see')
+update_link_label ('getattr', 'cancel_motion', 'is_set', 'connecting', 'configure', 'link_detail')
+fail_link ('link_ready', 'link_detail', 'cancel_motion', 'set', 'last_engine_list', 'last_cartesian_point', 'point_ready', 'ui_events', 'put', 'LOG', 'warning')
+require_motion ('cancel_motion', 'is_set', 'stop_pending', 'MotionStopped', 'connecting', 'serial', 'isOpen', 'RuntimeError', 'link_ready')
+motion_wait ('cancel_motion', 'wait', 'MotionStopped')
+ 82           0 LOAD_FAST                0 (self)
+              2 LOAD_ATTR                0 (cancel_motion)
+              4 LOAD_METHOD              1 (wait)
+              6 LOAD_FAST                1 (seconds)
+              8 CALL_METHOD              1
+             10 POP_JUMP_IF_FALSE       20
+
+ 83          12 LOAD_GLOBAL              2 (MotionStopped)
+             14 LOAD_CONST               1 ('动作已停止')
+             16 CALL_FUNCTION            1
+             18 RAISE_VARARGS            1
+        >>   20 LOAD_CONST               0 (None)
+             22 RETURN_VALUE
+run_motion ('_start_action',)
+_start_action ('require_motion', 'RuntimeError', 'show_status', 'str', 'service', 'action_lock', 'acquire', 'action_epoch', 'threading', 'Thread', 'start')
+finish ('action_epoch',)
+run ('cancel_motion', 'is_set', 'ui_events', 'put', 'Exception', 'LOG', 'warning', 'str', 'action_lock', 'release')
+check_usb ('serial', 'getattr', 'connecting', 'show_status', '_start_action')
+check ('wire_lock', 'serial', 'connecting', 'RuntimeError', 'OSError', 'ValueError', 'fail_link', 'link_ready', 'link_detail')
+<lambda> ('show_status',)
+motion_pending ('motion_until', 'time', 'monotonic')
+143           0 LOAD_FAST                0 (self)
+              2 LOAD_ATTR                0 (motion_until)
+              4 LOAD_GLOBAL              1 (time)
+              6 LOAD_METHOD              2 (monotonic)
+              8 CALL_METHOD              0
+             10 COMPARE_OP               4 (>)
+             12 RETURN_VALUE
+_send_stop ('wire_lock', 'action_epoch', 'cancel_motion', 'set', 'last_engine_list', 'last_cartesian_point', 'point_ready', 'serial', 'isOpen', 'write', 'len', 'OSError', 'fail_link', 'ui_events', 'put')
+pause ('cancel_motion', 'set', '_send_stop')
+request_pause ('cancel_motion', 'set', 'stop_pending', 'is_set', 'threading', 'Thread', 'start')
+stop ('_send_stop', 'stop_pending', 'clear')
+resume_motion ('stop_pending', 'is_set', 'action_lock', 'locked', 'service', 'show_status', 'wire_lock', 'connecting', 'link_ready', 'serial', 'isOpen', 'cancel_motion', 'clear')
+start_service ('require_motion', 'RuntimeError', 'show_status', 'str', 'service', 'action_lock', 'locked', 'socket', 'AF_INET', 'SOCK_STREAM', 'bind', 'SERVER_ADDR', 'listen', 'settimeout', 'OSError', 'close', 'network_lock', 'runbutton', 'configure', 'threading', 'Thread', 'serve', 'start', 'on_detection')
+stop_service ('network_lock', 'service', 'connection', 'action_lock', 'locked', 'motion_pending', 'cancel_motion', 'set', 'shutdown', 'socket', 'SHUT_RDWR', 'OSError', 'close', 'request_pause', 'runbutton', 'configure')
+serve ('service', 'accept', 'socket', 'timeout', 'OSError', 'network_lock', 'close', 'connection', 'serve_peer', 'ValueError', 'RuntimeError', 'ui_events', 'put', 'action_lock', 'locked', 'motion_pending', 'pause')
+serve_peer ('bytearray', 'settimeout', 'action_lock', 'locked', 'RuntimeError', 'ui_events', 'put', 'connection', 'recv', 'socket', 'timeout', 'extend', 'partition', 'len', 'MAX_LINE_BYTES', 'ValueError', 'decode', 'strip', 'pause', 'acquire', 'threading', 'Thread', 'reply_action', 'start')
+reply_action ('do_command', 'require_motion', 'Exception', 'str', 'replace', 'ui_events', 'put', 'action_lock', 'release', 'sendall', 'encode', 'OSError', 'motion_pending', 'pause')
+robot.usb_hid
+<module> ('__doc__', 'logging', 're', 'threading', 'time', 'serial', 'VENDOR_ID', 'PRODUCT_ID', 'CONTROL_USAGE_PAGE', 'CONTROL_USAGE', 'REPORT_SIZE', 'PAYLOAD_OFFSET', 'PAYLOAD_SIZE', 'WRITE_INTERVAL', 'device_paths', 'parse_pwm', 'reports_for', 'report_payload', 'HidPort')
+device_paths ('hid', 'sorted', 'enumerate', 'VENDOR_ID', 'PRODUCT_ID')
+<setcomp> ('get', 'CONTROL_USAGE_PAGE', 'CONTROL_USAGE')
+parse_pwm ('strip', 'startswith', 'endswith', 'list', 're', 'finditer', 'join', 'len', 'serial', 'SerialException')
+<genexpr> ()
+<listcomp> ('int',)
+<genexpr> ('groups',)
+reports_for ('strip', 're', 'fullmatch', 'parse_pwm', 'range', 'len', 'bytes', 'ljust', 'REPORT_SIZE')
+<listcomp> ('encode',)
+<listcomp> ('join',)
+report_payload ('len', 'PAYLOAD_OFFSET', 'max', 'min')
+HidPort ('__name__', '__module__', '__qualname__', '__doc__', '__init__', 'open', 'close', 'isOpen', 'write', 'check_link')
+__init__ ('path', 'threading', 'RLock', '_lock', '_handle', 'float', '_last_write')
+open ('hid', '_lock', '_handle', 'device', 'open_path', 'path', 'Exception', 'close', 'float', '_last_write')
+close ('_lock', '_handle', 'close')
+isOpen ('_handle',)
+write ('bytes', 'strip', 'decode', '_lock', '_handle', 'serial', 'SerialException', 'tuple', 'reports_for', 'WRITE_INTERVAL', 'time', 'monotonic', '_last_write', 'sleep', 'InterruptedError', 'write', 'logging', 'getLogger', 'debug', 'report_payload', 'REPORT_SIZE', 'len')
+103           0 LOAD_GLOBAL              0 (bytes)
+              2 LOAD_FAST                1 (data)
+              4 CALL_FUNCTION            1
+              6 LOAD_METHOD              1 (strip)
+              8 CALL_METHOD              0
+             10 STORE_FAST               3 (payload)
+
+104          12 LOAD_FAST                3 (payload)
+             14 LOAD_METHOD              2 (decode)
+             16 LOAD_CONST               1 ('ascii')
+             18 CALL_METHOD              1
+             20 POP_TOP
+
+105          22 LOAD_FAST                0 (self)
+             24 LOAD_ATTR                3 (_lock)
+             26 SETUP_WITH             196 (to 224)
+             28 POP_TOP
+
+106          30 LOAD_FAST                0 (self)
+             32 LOAD_ATTR                4 (_handle)
+             34 LOAD_CONST               0 (None)
+             36 IS_OP                    0
+             38 POP_JUMP_IF_FALSE       50
+
+107          40 LOAD_GLOBAL              5 (serial)
+             42 LOAD_METHOD              6 (SerialException)
+             44 LOAD_CONST               2 ('USB HID 尚未连接')
+             46 CALL_METHOD              1
+             48 RAISE_VARARGS            1
+
+108     >>   50 LOAD_GLOBAL              7 (tuple)
+             52 LOAD_GLOBAL              8 (reports_for)
+             54 LOAD_FAST                3 (payload)
+             56 CALL_FUNCTION            1
+             58 CALL_FUNCTION            1
+             60 GET_ITER
+        >>   62 FOR_ITER               146 (to 210)
+             64 STORE_FAST               4 (report)
+
+109          66 LOAD_GLOBAL              9 (WRITE_INTERVAL)
+             68 LOAD_GLOBAL             10 (time)
+             70 LOAD_METHOD             11 (monotonic)
+             72 CALL_METHOD              0
+             74 LOAD_FAST                0 (self)
+             76 LOAD_ATTR               12 (_last_write)
+             78 BINARY_SUBTRACT
+             80 BINARY_SUBTRACT
+             82 STORE_FAST               5 (remaining)
+
+110          84 LOAD_FAST                5 (remaining)
+             86 LOAD_CONST               3 (0)
+             88 COMPARE_OP               4 (>)
+             90 POP_JUMP_IF_FALSE      102
+
+111          92 LOAD_GLOBAL             10 (time)
+             94 LOAD_METHOD             13 (sleep)
+             96 LOAD_FAST                5 (remaining)
+             98 CALL_METHOD              1
+            100 POP_TOP
+
+112     >>  102 LOAD_FAST                2 (abort)
+            104 LOAD_CONST               0 (None)
+            106 IS_OP                    1
+            108 POP_JUMP_IF_FALSE      124
+            110 LOAD_FAST                2 (abort)
+            112 CALL_FUNCTION            0
+            114 POP_JUMP_IF_FALSE      124
+
+113         116 LOAD_GLOBAL             14 (InterruptedError)
+            118 LOAD_CONST               4 ('动作已停止')
+            120 CALL_FUNCTION            1
+            122 RAISE_VARARGS            1
+
+114     >>  124 LOAD_FAST                0 (self)
+            126 LOAD_ATTR                4 (_handle)
+            128 LOAD_METHOD             15 (write)
+            130 LOAD_FAST                4 (report)
+            132 CALL_METHOD              1
+            134 STORE_FAST               6 (written)
+
+115         136 LOAD_GLOBAL             10 (time)
+            138 LOAD_METHOD             11 (monotonic)
+            140 CALL_METHOD              0
+            142 LOAD_FAST                0 (self)
+            144 STORE_ATTR              12 (_last_write)
+
+116         146 LOAD_GLOBAL             16 (logging)
+            148 LOAD_METHOD             17 (getLogger)
+            150 LOAD_CONST               5 ('Robot')
+            152 CALL_METHOD              1
+            154 LOAD_METHOD             18 (debug)
+            156 LOAD_CONST               6 ('HID OUT %s (%s/64 bytes)')
+            158 LOAD_GLOBAL             19 (report_payload)
+            160 LOAD_FAST                4 (report)
+            162 CALL_FUNCTION            1
+            164 LOAD_METHOD              2 (decode)
+            166 LOAD_CONST               1 ('ascii')
+            168 CALL_METHOD              1
+            170 LOAD_FAST                6 (written)
+            172 CALL_METHOD              3
+            174 POP_TOP
+
+117         176 LOAD_FAST                6 (written)
+            178 LOAD_GLOBAL             20 (REPORT_SIZE)
+            180 COMPARE_OP               3 (!=)
+            182 POP_JUMP_IF_FALSE       62
+
+118         184 LOAD_GLOBAL              5 (serial)
+            186 LOAD_METHOD              6 (SerialException)
+            188 LOAD_CONST               7 ('USB HID 发送不完整（')
+            190 LOAD_FAST                6 (written)
+            192 FORMAT_VALUE             0
+            194 LOAD_CONST               8 ('/')
+            196 LOAD_GLOBAL             20 (REPORT_SIZE)
+            198 FORMAT_VALUE             0
+            200 LOAD_CONST               9 (' 字节）')
+            202 BUILD_STRING             5
+            204 CALL_METHOD              1
+            206 RAISE_VARARGS            1
+            208 JUMP_ABSOLUTE           62
+        >>  210 POP_BLOCK
+            212 LOAD_CONST               0 (None)
+            214 DUP_TOP
+            216 DUP_TOP
+            218 CALL_FUNCTION            3
+            220 POP_TOP
+            222 JUMP_FORWARD            16 (to 240)
+        >>  224 WITH_EXCEPT_START
+            226 POP_JUMP_IF_TRUE       230
+            228 RERAISE
+        >>  230 POP_TOP
+            232 POP_TOP
+            234 POP_TOP
+            236 POP_EXCEPT
+            238 POP_TOP
+
+119     >>  240 LOAD_GLOBAL             21 (len)
+            242 LOAD_FAST                1 (data)
+            244 CALL_FUNCTION            1
+            246 RETURN_VALUE
+check_link ('_lock', '_handle', 'serial', 'SerialException', 'range', 'read', 'REPORT_SIZE', 'write', 'time', 'monotonic', 'bytearray', 'len', 'extend', 'report_payload', 'bytes', 're', 'search', 'join')
+<genexpr> ('decode',)
+robot.motion_plan
+<module> ('__doc__', 'math', 'isfinite', 'typing', 'NamedTuple', 'robot.pulse_limits', 'enforce_limits', 'MAX_OPERATIONS', 'Step', 'prepare_plan')
+Step ('__name__', '__module__', '__qualname__', 'str', '__annotations__', 'object')
+prepare_plan ('isinstance', 'tuple', 'list', 'len', 'MAX_OPERATIONS', 'ValueError', 'enumerate', 'any', 'enforce_limits', 'append', 'Step', 'type', 'int', 'float', 'OverflowError')
+ 17           0 LOAD_GLOBAL              0 (isinstance)
+              2 LOAD_FAST                0 (operations)
+              4 LOAD_GLOBAL              1 (tuple)
+              6 LOAD_GLOBAL              2 (list)
+              8 BUILD_TUPLE              2
+             10 CALL_FUNCTION            2
+             12 POP_JUMP_IF_FALSE       40
+             14 LOAD_CONST               1 (1)
+             16 LOAD_GLOBAL              3 (len)
+             18 LOAD_FAST                0 (operations)
+             20 CALL_FUNCTION            1
+             22 DUP_TOP
+             24 ROT_THREE
+             26 COMPARE_OP               1 (<=)
+             28 POP_JUMP_IF_FALSE       38
+             30 LOAD_GLOBAL              4 (MAX_OPERATIONS)
+             32 COMPARE_OP               1 (<=)
+             34 POP_JUMP_IF_TRUE        48
+             36 JUMP_FORWARD             2 (to 40)
+        >>   38 POP_TOP
+
+ 18     >>   40 LOAD_GLOBAL              5 (ValueError)
+             42 LOAD_CONST               2 ('动作路径须包含 1 至 100 步')
+             44 CALL_FUNCTION            1
+             46 RAISE_VARARGS            1
+
+ 19     >>   48 BUILD_LIST               0
+             50 STORE_FAST               4 (prepared)
+
+ 20          52 LOAD_GLOBAL              6 (enumerate)
+             54 LOAD_FAST                0 (operations)
+             56 LOAD_CONST               1 (1)
+             58 CALL_FUNCTION            2
+             60 GET_ITER
+        >>   62 EXTENDED_ARG             1
+             64 FOR_ITER               400 (to 466)
+             66 UNPACK_SEQUENCE          2
+             68 STORE_FAST               5 (number)
+             70 STORE_FAST               6 (operation)
+
+ 21          72 EXTENDED_ARG             1
+             74 SETUP_FINALLY          318 (to 394)
+
+ 22          76 LOAD_GLOBAL              0 (isinstance)
+             78 LOAD_FAST                6 (operation)
+             80 LOAD_GLOBAL              1 (tuple)
+             82 LOAD_GLOBAL              2 (list)
+             84 BUILD_TUPLE              2
+             86 CALL_FUNCTION            2
+             88 POP_JUMP_IF_FALSE       94
+             90 LOAD_FAST                6 (operation)
+             92 POP_JUMP_IF_TRUE       102
+
+ 23     >>   94 LOAD_GLOBAL              5 (ValueError)
+             96 LOAD_CONST               3 ('动作格式无效')
+             98 CALL_FUNCTION            1
+            100 RAISE_VARARGS            1
+
+ 24     >>  102 LOAD_FAST                6 (operation)
+            104 UNPACK_EX                1
+            106 STORE_FAST               7 (kind)
+            108 STORE_FAST               8 (args)
+
+ 25         110 LOAD_FAST                7 (kind)
+            112 LOAD_CONST               4 ('move')
+            114 COMPARE_OP               2 (==)
+            116 POP_JUMP_IF_FALSE      204
+            118 LOAD_GLOBAL              3 (len)
+            120 LOAD_FAST                8 (args)
+            122 CALL_FUNCTION            1
+            124 LOAD_CONST               5 (3)
+            126 COMPARE_OP               2 (==)
+            128 POP_JUMP_IF_FALSE      204
+
+ 26         130 LOAD_GLOBAL              7 (any)
+            132 LOAD_CONST               6 (<code object <genexpr> at 0x0000028ADC4B2660, file "robot\motion_plan.py", line 26>)
+            134 LOAD_CONST               7 ('prepare_plan.<locals>.<genexpr>')
+            136 MAKE_FUNCTION            0
+            138 LOAD_FAST                8 (args)
+            140 GET_ITER
+            142 CALL_FUNCTION            1
+            144 CALL_FUNCTION            1
+            146 POP_JUMP_IF_FALSE      156
+
+ 27         148 LOAD_GLOBAL              5 (ValueError)
+            150 LOAD_CONST               8 ('坐标必须为有限数值')
+            152 CALL_FUNCTION            1
+            154 RAISE_VARARGS            1
+
+ 28     >>  156 LOAD_FAST                1 (resolve_pose)
+            158 LOAD_GLOBAL              1 (tuple)
+            160 LOAD_FAST                8 (args)
+            162 CALL_FUNCTION            1
+            164 CALL_FUNCTION            1
+            166 STORE_FAST               9 (pose)
+
+ 29         168 LOAD_GLOBAL              8 (enforce_limits)
+            170 LOAD_FAST                2 (ranges)
+            172 LOAD_GLOBAL              6 (enumerate)
+            174 LOAD_FAST                9 (pose)
+            176 LOAD_CONST               1 (1)
+            178 BINARY_SUBSCR
+            180 CALL_FUNCTION            1
+            182 CALL_FUNCTION            2
+            184 POP_TOP
+
+ 30         186 LOAD_FAST                4 (prepared)
+            188 LOAD_METHOD              9 (append)
+            190 LOAD_GLOBAL             10 (Step)
+            192 LOAD_FAST                7 (kind)
+            194 LOAD_FAST                9 (pose)
+            196 CALL_FUNCTION            2
+            198 CALL_METHOD              1
+            200 POP_TOP
+            202 JUMP_FORWARD           186 (to 390)
+
+ 31     >>  204 LOAD_FAST                7 (kind)
+            206 LOAD_CONST               9 ('home')
+            208 COMPARE_OP               2 (==)
+            210 POP_JUMP_IF_FALSE      248
+            212 LOAD_FAST                8 (args)
+            214 POP_JUMP_IF_TRUE       248
+
+ 32         216 LOAD_GLOBAL              8 (enforce_limits)
+            218 LOAD_FAST                2 (ranges)
+            220 LOAD_GLOBAL              6 (enumerate)
+            222 LOAD_FAST                3 (home_pulses)
+            224 CALL_FUNCTION            1
+            226 CALL_FUNCTION            2
+            228 POP_TOP
+
+ 33         230 LOAD_FAST                4 (prepared)
+            232 LOAD_METHOD              9 (append)
+            234 LOAD_GLOBAL             10 (Step)
+            236 LOAD_FAST                7 (kind)
+            238 LOAD_FAST                3 (home_pulses)
+            240 CALL_FUNCTION            2
+            242 CALL_METHOD              1
+            244 POP_TOP
+            246 JUMP_FORWARD           142 (to 390)
+
+ 34     >>  248 LOAD_FAST                7 (kind)
+            250 LOAD_CONST              10 (('pick', 'down'))
+            252 CONTAINS_OP              0
+            254 EXTENDED_ARG             1
+            256 POP_JUMP_IF_FALSE      282
+            258 LOAD_FAST                8 (args)
+            260 EXTENDED_ARG             1
+            262 POP_JUMP_IF_TRUE       282
+
+ 35         264 LOAD_FAST                4 (prepared)
+            266 LOAD_METHOD              9 (append)
+            268 LOAD_GLOBAL             10 (Step)
+            270 LOAD_FAST                7 (kind)
+            272 LOAD_CONST               0 (None)
+            274 CALL_FUNCTION            2
+            276 CALL_METHOD              1
+            278 POP_TOP
+            280 JUMP_FORWARD           108 (to 390)
+
+ 36     >>  282 LOAD_FAST                7 (kind)
+            284 LOAD_CONST              11 ('wait')
+            286 COMPARE_OP               2 (==)
+            288 EXTENDED_ARG             1
+            290 POP_JUMP_IF_FALSE      382
+            292 LOAD_GLOBAL              3 (len)
+            294 LOAD_FAST                8 (args)
+            296 CALL_FUNCTION            1
+            298 LOAD_CONST               1 (1)
+            300 COMPARE_OP               2 (==)
+            302 EXTENDED_ARG             1
+            304 POP_JUMP_IF_FALSE      382
+            306 LOAD_GLOBAL             11 (type)
+            308 LOAD_FAST                8 (args)
+            310 LOAD_CONST              12 (0)
+            312 BINARY_SUBSCR
+            314 CALL_FUNCTION            1
+            316 LOAD_GLOBAL             12 (int)
+            318 LOAD_GLOBAL             13 (float)
+            320 BUILD_TUPLE              2
+            322 CONTAINS_OP              0
+            324 EXTENDED_ARG             1
+            326 POP_JUMP_IF_FALSE      382
+            328 LOAD_CONST              12 (0)
+            330 LOAD_FAST                8 (args)
+            332 LOAD_CONST              12 (0)
+            334 BINARY_SUBSCR
+            336 DUP_TOP
+            338 ROT_THREE
+            340 COMPARE_OP               1 (<=)
+            342 EXTENDED_ARG             1
+            344 POP_JUMP_IF_FALSE      356
+            346 LOAD_CONST              13 (5)
+            348 COMPARE_OP               1 (<=)
+            350 EXTENDED_ARG             1
+            352 POP_JUMP_IF_FALSE      382
+            354 JUMP_FORWARD             4 (to 360)
+        >>  356 POP_TOP
+            358 JUMP_FORWARD            22 (to 382)
+
+ 37     >>  360 LOAD_FAST                4 (prepared)
+            362 LOAD_METHOD              9 (append)
+            364 LOAD_GLOBAL             10 (Step)
+            366 LOAD_FAST                7 (kind)
+            368 LOAD_FAST                8 (args)
+            370 LOAD_CONST              12 (0)
+            372 BINARY_SUBSCR
+            374 CALL_FUNCTION            2
+            376 CALL_METHOD              1
+            378 POP_TOP
+            380 JUMP_FORWARD             8 (to 390)
+
+ 39     >>  382 LOAD_GLOBAL              5 (ValueError)
+            384 LOAD_CONST              14 ('无法识别路径动作')
+            386 CALL_FUNCTION            1
+            388 RAISE_VARARGS            1
+        >>  390 POP_BLOCK
+            392 JUMP_ABSOLUTE           62
+
+ 40     >>  394 DUP_TOP
+            396 LOAD_GLOBAL              5 (ValueError)
+            398 LOAD_GLOBAL             14 (OverflowError)
+            400 BUILD_TUPLE              2
+            402 EXTENDED_ARG             1
+            404 JUMP_IF_NOT_EXC_MATCH   462
+            406 POP_TOP
+            408 STORE_FAST              10 (error)
+            410 POP_TOP
+            412 SETUP_FINALLY           40 (to 454)
+
+ 41         414 LOAD_GLOBAL              5 (ValueError)
+            416 LOAD_CONST              15 ('第 ')
+            418 LOAD_FAST                5 (number)
+            420 FORMAT_VALUE             0
+            422 LOAD_CONST              16 (' 步 ')
+            424 LOAD_FAST                6 (operation)
+            426 FORMAT_VALUE             0
+            428 LOAD_CONST              17 (' 校验失败。')
+            430 LOAD_FAST               10 (error)
+            432 FORMAT_VALUE             0
+            434 BUILD_STRING             6
+            436 CALL_FUNCTION            1
+            438 LOAD_FAST               10 (error)
+            440 RAISE_VARARGS            2
+            442 POP_BLOCK
+            444 POP_EXCEPT
+            446 LOAD_CONST               0 (None)
+            448 STORE_FAST              10 (error)
+            450 DELETE_FAST             10 (error)
+            452 JUMP_ABSOLUTE           62
+        >>  454 LOAD_CONST               0 (None)
+            456 STORE_FAST              10 (error)
+            458 DELETE_FAST             10 (error)
+            460 RERAISE
+        >>  462 RERAISE
+            464 JUMP_ABSOLUTE           62
+
+ 42     >>  466 LOAD_GLOBAL              1 (tuple)
+            468 LOAD_FAST                4 (prepared)
+            470 CALL_FUNCTION            1
+            472 RETURN_VALUE
+<genexpr> ('type', 'float', 'int', 'isfinite')

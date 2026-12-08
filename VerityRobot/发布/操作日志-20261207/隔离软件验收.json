@@ -1,0 +1,46 @@
+{
+  "motion": [
+    "multisegment",
+    "pump_and_release_packets",
+    "no_step_replay",
+    "HID_-1_and_63",
+    "stop_short_write_while_carrying",
+    "cancel_and_reconfirm",
+    "G7_1.8_and_2.6_mm",
+    "wrong_piece_blocks_checkpoint"
+  ],
+  "routes": [
+    "H9-G7",
+    "G7-G6",
+    "G6-C6",
+    "C6-C0",
+    "C0-A0",
+    "A0-I9",
+    "view_and_explicit_parking",
+    "stop_during_transport_then_reconfirm_and_replan"
+  ],
+  "enqueue_6500_seconds": 0.047,
+  "h9_g7_trace_events": 239,
+  "h9_g7_trace_kinds": [
+    "control_reply",
+    "control_request",
+    "controller_transition",
+    "hid_report",
+    "pose_resolved",
+    "pose_started",
+    "pump_command",
+    "pump_grip",
+    "pump_release",
+    "pump_reset_written",
+    "servo_command",
+    "task_created",
+    "task_released",
+    "task_state",
+    "vision_result"
+  ],
+  "clipboard_modes": 6,
+  "terminal": "FAILED",
+  "indexed_stress_events": 6500,
+  "task_error_events": 2,
+  "physical_io": false
+}

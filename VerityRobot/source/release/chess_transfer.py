@@ -109,13 +109,13 @@ class Settings:
             pass
 
 
-def transfer(source, target, park, *, clearance_z=None, elevated_target=False):
+def transfer(source, target, *, clearance_z=None, elevated_target=False):
     floor = max(source[2], target[2] if clearance_z is None else clearance_z)
     level = max(floor + 30, target[2] + (5 if elevated_target else 30))
     a = ("move", source[0], source[1], level)
     b = ("move", target[0], target[1], level)
     lift = [a, ("move", *source), ("pick",), a]
-    place = [b, ("move", *target), ("down",), b, ("move", *park)]
+    place = [b, ("move", *target), ("down",), b]
     return lift, place
 
 
